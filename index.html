@@ -83,7 +83,7 @@
   .choice-bg-icon {
     position: absolute; bottom: -50px; right: -50px; z-index: 0;
     width: 244px; height: 244px; object-fit: contain;
-    opacity: 0.2; filter: blur(24px); pointer-events: none; user-select: none;
+    opacity: 0.1; filter: blur(24px); pointer-events: none; user-select: none;
   }
   .choice-btn:active { transform: scale(0.985); background: #1c1f23; }
   @media (hover: hover) {
@@ -252,7 +252,7 @@
     font-size: 12px; line-height: 1.4; text-align: center;
     color: var(--accent); pointer-events: none;
   }
-  .cover-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .cover-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
   .cover-text { min-width: 0; flex: 1 1 180px; }
   .cover-text .field-label { margin-bottom: 2px; }
   .cover-info { font-size: 12.5px; color: var(--text-dim); line-height: 1.5; word-break: break-word; }
@@ -334,7 +334,7 @@
         <img class="choice-bg-icon" src="icon1.png" alt="">
         <span class="choice-icon"><img src="icon1.png" alt=""></span>
         <span class="choice-text">
-          <span class="choice-title">制作</span>
+          <span class="choice-title">生成</span>
         </span>
       </button>
       <button class="choice-btn" id="chooseExtract" type="button">
@@ -352,7 +352,7 @@
   <section id="createView" class="workspace hidden">
     <div class="ws-head">
       <button class="back-btn" id="backCreate" type="button" aria-label="返回"><img src="return.png" alt="返回"></button>
-      <h2>制作表里图</h2>
+      <h2>生成表里图</h2>
     </div>
 
     <div class="panel">
@@ -363,19 +363,15 @@
         <button data-style="naiwa" type="button">奶娃</button>
         <button data-style="emoji" type="button">Emoji</button>
       </div>
-    </div>
-
-    <div class="panel hidden" id="coverPanel">
-      <div class="cover-row">
-        <div class="cover-text">
-          <!-- <div class="field-label">外衣图</div> -->
-          <div class="cover-info" id="coverInfo">请选择一张图片作为表图</div>
-        </div>
+      <div class="cover-row hidden" id="coverRow">
         <div class="cover-actions">
           <input id="coverInput" class="hidden-input" type="file" accept="image/*">
           <button class="btn small" id="coverBtn" type="button">选择</button>
           <button class="icon-btn" id="clearCoverBtn" type="button" aria-label="移除表图" hidden><img src="delete.png" alt="移除"></button>
         </div>
+        <!-- <div class="cover-text">
+          <div class="cover-info" id="coverInfo"></div>
+        </div> -->
       </div>
     </div>
 
@@ -383,7 +379,7 @@
       <div class="compare-grid">
         <div class="img-card" id="srcCard">
           <div class="canvas-wrap">
-            <button class="upload-guide" id="uploadCreate" type="button"><span>选择里图</span></button>
+            <button class="upload-guide" id="uploadCreate" type="button"><span>选择图片</span></button>
             <canvas id="srcCanvas"></canvas>
           </div>
           <button class="btn small card-btn" id="reselectCreate" type="button">重选</button>
@@ -391,7 +387,7 @@
         </div>
         <div class="img-card" style="background-color: #1d9bf0;">
           <div class="canvas-wrap" id="artWrap"><canvas id="artCanvas"></canvas></div>
-          <div class="img-meta"><b style="color: #000000;">制作成果</b><span id="artMeta" style="color: #292c2e;">—</span></div>
+          <div class="img-meta"><b style="color: #000000;">生成结果</b><span id="artMeta" style="color: #292c2e;">—</span></div>
         </div>
       </div>
     </div>
@@ -402,7 +398,7 @@
         <label class="field-label" for="createKey">加密密钥（可选）</label>
         <input id="createKey" class="key-input" type="password" autocomplete="new-password"
                autocapitalize="off" autocorrect="off" spellcheck="false"
-               placeholder="留空不加密">
+               placeholder="还原时需要输入相同的密钥">
       </div>
     </div>
 
@@ -447,7 +443,7 @@
                placeholder="">
       </div>
     </div>
-    <div class="status" id="extractStatus">请点击左侧卡片选择表里图</div>
+    <div class="status" id="extractStatus"></div>
 
     <div class="actions-bar">
       <button class="btn primary" id="saveOutBtn" type="button" disabled>保存</button>

@@ -13,7 +13,7 @@
     backCreate: $('backCreate'),
     backExtract: $('backExtract'),
     styleSeg: $('styleSeg'),
-    coverPanel: $('coverPanel'),
+    coverRow: $('coverRow'),
     coverInput: $('coverInput'),
     coverBtn: $('coverBtn'),
     clearCoverBtn: $('clearCoverBtn'),
@@ -181,7 +181,7 @@
 
   function updateCoverUI() {
     const custom = isCustomStyle();
-    els.coverPanel.classList.toggle('hidden', !custom);
+    els.coverRow.classList.toggle('hidden', !custom);
     const has = !!state.coverImg;
     els.clearCoverBtn.hidden = !has;
     els.coverBtn.textContent = has ? '更换表图' : '选择表图';
@@ -280,7 +280,7 @@
     els.srcCard.classList.add('has-image');
     imageDataToCanvas(els.srcCanvas, state.createSrc);
     els.srcMeta.textContent = metaText + (scale < 1 ? ' · 缩放至 ' + sw + '×' + sh : '');
-    els.artMeta.textContent = '制作中…';
+    els.artMeta.textContent = '生成中…';
     els.saveArtBtn.disabled = true;
     generateArtwork();
   }
@@ -376,7 +376,7 @@
       await waitLoadingMin('create');
       if (seq !== state.createGenSeq) return;
       state.art = null;
-      els.artMeta.textContent = '制作失败';
+      els.artMeta.textContent = '生成失败';
       els.saveArtBtn.disabled = true;
       els.saveTip.classList.add('hidden');
       setLoading(els.artWrap, false);
@@ -669,7 +669,7 @@
     els.outMeta.textContent = '—';
     els.saveOutBtn.disabled = true;
     setAdvanced(els.extractAdvToggle, els.extractAdvBody, false);
-    setStatus(els.extractStatus, '请点击左侧卡片选择表里图', '');
+    setStatus(els.extractStatus, '请先选择图片', '');
   }
 
   // ---------- landing / navigation ----------
@@ -679,7 +679,7 @@
   });
   els.chooseExtract.addEventListener('click', function () {
     showView('extract');
-    if (!state.extractData) setStatus(els.extractStatus, '请点击左侧卡片选择表里图', '');
+    if (!state.extractData) setStatus(els.extractStatus, '请先选择图片', '');
   });
   els.backCreate.addEventListener('click', function () {
     showView('landing');
@@ -754,7 +754,7 @@
               runExtract();
             }
           } catch (e) {
-            setStatus(els.extractStatus, '演示制作失败：' + (e && e.message ? e.message : e), 'err');
+            setStatus(els.extractStatus, '演示生成失败：' + (e && e.message ? e.message : e), 'err');
           }
         };
         img.src = window.DOG_DATA_URL;
