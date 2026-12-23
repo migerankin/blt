@@ -13,28 +13,39 @@
     backCreate: $('backCreate'),
     backExtract: $('backExtract'),
     styleSeg: $('styleSeg'),
-    styleLabel: $('styleLabel'),
+    coverPanel: $('coverPanel'),
     coverInput: $('coverInput'),
     coverBtn: $('coverBtn'),
     clearCoverBtn: $('clearCoverBtn'),
     coverInfo: $('coverInfo'),
+    srcCard: $('srcCard'),
+    uploadCreate: $('uploadCreate'),
     srcCanvas: $('srcCanvas'),
     artCanvas: $('artCanvas'),
+    artWrap: $('artWrap'),
     srcMeta: $('srcMeta'),
     artMeta: $('artMeta'),
     createKey: $('createKey'),
     createStatus: $('createStatus'),
+    createAdvToggle: $('createAdvToggle'),
+    createAdvBody: $('createAdvBody'),
     reselectCreate: $('reselectCreate'),
     saveArtBtn: $('saveArtBtn'),
+    artInCard: $('artInCard'),
+    uploadExtract: $('uploadExtract'),
     artInCanvas: $('artInCanvas'),
     outCanvas: $('outCanvas'),
+    outWrap: $('outWrap'),
     artInMeta: $('artInMeta'),
     outMeta: $('outMeta'),
     extractKey: $('extractKey'),
     extractStatus: $('extractStatus'),
+    extractAdvToggle: $('extractAdvToggle'),
+    extractAdvBody: $('extractAdvBody'),
     reselectExtract: $('reselectExtract'),
-    extractBtn: $('extractBtn'),
-    saveOutBtn: $('saveOutBtn')
+    saveOutBtn: $('saveOutBtn'),
+    lightbox: $('lightbox'),
+    lightboxImg: $('lightboxImg')
   };
   const MAX_SRC_SIDE = 800;
   const state = {
@@ -65,6 +76,18 @@
   function setStatus(el, text, kind) {
     el.textContent = text;
     el.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function setLoading(el, on) {
+    if (!el) return;
+    el.classList.toggle('loading', !!on);
+  }
+  function setAdvanced(toggle, body, open) {
+    body.classList.toggle('hidden', !open);
+    toggle.classList.toggle('open', !!open);
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function isCustomStyle() {
+    return state.style === 'custom';
   }
   function imageDataToCanvas(canvas, img) {
     canvas.width = img.width;
@@ -99,10 +122,12 @@
     if (name !== 'create') {
       clearTimeout(state.createTimer);
       state.createGenSeq++;
+      setLoading(els.artWrap, false);
     }
     if (name !== 'extract') {
       clearTimeout(state.extractTimer);
       state.extractSeq++;
+      setLoading(els.outWrap, false);
     }
   }
 
@@ -122,18 +147,18 @@
   }
 
   function updateCoverUI() {
+    const custom = isCustomStyle();
+    els.coverPanel.classList.toggle('hidden', !custom);
     const has = !!state.coverImg;
-    els.createView.classList.toggle('has-cover', has);
     els.clearCoverBtn.hidden = !has;
-    els.coverBtn.textContent = has ? '更换外衣' : '上传外衣';
+    els.coverBtn.textContent = has ? '更换表图' : '选择表图';
+    if (!custom) return;
     if (has) {
       const iw = state.coverImg.naturalWidth || state.coverImg.width;
       const ih = state.coverImg.naturalHeight || state.coverImg.height;
-      els.coverInfo.textContent = '外衣：' + state.coverName + ' · ' + iw + '×' + ih + '（自动适配宽高比与容量）';
-      els.styleLabel.textContent = '使用外衣图时风格不生效（移除外衣后可切换风格）';
+      els.coverInfo.textContent = '表图：' + state.coverName + ' · ' + iw + '×' + ih;
     } else {
-      els.coverInfo.textContent = '不上传则使用程序生成的抽象画';
-      els.styleLabel.textContent = '抽象画风格';
+      els.coverInfo.textContent = '选择图片作为表图';
     }
   }
 
@@ -178,6 +203,7 @@
     state.createSrc = ctx.getImageData(0, 0, sw, sh);
     state.createSeed = randomSeed();
     state.art = null;
+    els.srcCard.classList.add('has-image');
     imageDataToCanvas(els.srcCanvas, state.createSrc);
     els.srcMeta.textContent = metaText + (scale < 1 ? ' · 缩放至 ' + sw + '×' + sh : '');
     els.artMeta.textContent = '生成中…';
@@ -202,14 +228,26 @@
     const seq = ++state.createGenSeq;
     const key = els.createKey.value.trim();
     const style = state.style;
+    const custom = style === 'custom';
+    if (custom && !state.coverImg) {
+      state.art = null;
+      els.artCanvas.width = 0;
+      els.artCanvas.height = 0;
+      els.artMeta.textContent = '—';
+      els.saveArtBtn.disabled = true;
+      setLoading(els.artWrap, false);
+      setStatus(els.createStatus, '已选择自定义，请先选择表图', '');
+      return;
+    }
     els.saveArtBtn.disabled = true;
+    setLoading(els.artWrap, true);
     setStatus(els.createStatus, key ? '加密生成中…' : '生成中…', 'busy');
     try {
       const t0 = performance.now();
       let coverData = null;
       let plan = null;
       let prepared = null;
-      if (state.coverImg) {
+      if (custom) {
         prepared = await ReversibleImage.preparePayload(state.createSrc, { key: key });
         const cw = state.coverImg.naturalWidth || state.coverImg.width;
         const ch = state.coverImg.naturalHeight || state.coverImg.height;
@@ -222,7 +260,7 @@
         coverData = prepareCover(plan, state.coverImg);
       }
       const res = await ReversibleImage.transform(state.createSrc, {
-        style: style,
+        style: custom ? 'bauhaus' : style,
         seed: state.createSeed,
         key: key,
         cover: coverData,
@@ -248,14 +286,16 @@
         els.artMeta.textContent = m.outWidth + '×' + m.outHeight + ' · ' + m.styleName + ' · ' + m.paletteName + (m.encrypted ? ' · 已加密' : '');
       }
       els.saveArtBtn.disabled = false;
+      setLoading(els.artWrap, false);
       const ms = performance.now() - t0;
       const msTxt = ms < 10 ? ms.toFixed(1) + ' ms' : Math.round(ms) + ' ms';
-      setStatus(els.createStatus, (m.encrypted ? '已加密生成' : '已生成') + (m.cover ? '（外衣）' : '') + ' · 可逆校验通过 · ' + msTxt, 'ok');
+      setStatus(els.createStatus, (m.encrypted ? '已加密生成' : '已生成') + msTxt, 'ok');
     } catch (err) {
       if (seq !== state.createGenSeq) return;
       state.art = null;
       els.artMeta.textContent = '—';
       els.saveArtBtn.disabled = true;
+      setLoading(els.artWrap, false);
       setStatus(els.createStatus, '生成失败：' + (err && err.message ? err.message : err), 'err');
     }
   }
@@ -280,7 +320,14 @@
     Array.prototype.forEach.call(els.styleSeg.querySelectorAll('button'), function (b) {
       b.classList.toggle('active', b === btn);
     });
-    if (state.createSrc) generateArtwork();
+    updateCoverUI();
+    if (state.createSrc) {
+      generateArtwork();
+    } else if (isCustomStyle()) {
+      setStatus(els.createStatus, '已选择自定义，请先选择表图', '');
+    } else {
+      setStatus(els.createStatus, '请选择图片');
+    }
   });
 
   els.createKey.addEventListener('input', function () {
@@ -288,6 +335,7 @@
     clearTimeout(state.createTimer);
     state.createGenSeq++;
     els.saveArtBtn.disabled = true;
+    if (!(isCustomStyle() && !state.coverImg)) setLoading(els.artWrap, true);
     setStatus(els.createStatus, '密钥已更改，生成中…', 'busy');
     state.createTimer = setTimeout(generateArtwork, 350);
   });
@@ -323,14 +371,14 @@
       state.coverImg = img;
       state.coverName = file.name;
       updateCoverUI();
-      if (state.createSrc) generateArtwork();
+      if (state.createSrc && isCustomStyle()) generateArtwork();
     });
   });
   els.clearCoverBtn.addEventListener('click', function () {
     state.coverImg = null;
     state.coverName = '';
     updateCoverUI();
-    if (state.createSrc) generateArtwork();
+    if (state.createSrc && isCustomStyle()) generateArtwork();
   });
 
   // ---------- extract flow ----------
@@ -338,6 +386,7 @@
     state.extractData = imageData;
     state.extractInfo = null;
     state.out = null;
+    els.artInCard.classList.add('has-image');
     imageDataToCanvas(els.artInCanvas, imageData);
     els.artInMeta.textContent = metaText;
     els.outMeta.textContent = '—';
@@ -345,15 +394,15 @@
     els.outCanvas.height = 0;
     els.extractKey.value = '';
     els.saveOutBtn.disabled = true;
-    els.extractBtn.disabled = true;
+    setLoading(els.outWrap, false);
     const info = ReversibleImage.inspect(imageData);
     if (!info.valid) {
       setStatus(els.extractStatus, info.error || '不是有效的可逆抽象画', 'err');
       return;
     }
     state.extractInfo = info;
-    els.extractBtn.disabled = false;
     if (info.encrypted) {
+      setAdvanced(els.extractAdvToggle, els.extractAdvBody, true);
       setStatus(els.extractStatus, '该画作已加密，请输入解密密钥', 'err');
       return;
     }
@@ -367,10 +416,13 @@
     const key = els.extractKey.value.trim();
     if (state.extractInfo && state.extractInfo.encrypted && !key) {
       els.saveOutBtn.disabled = true;
+      setLoading(els.outWrap, false);
+      setAdvanced(els.extractAdvToggle, els.extractAdvBody, true);
       setStatus(els.extractStatus, '该画作已加密，请输入解密密钥', 'err');
       return;
     }
     els.saveOutBtn.disabled = true;
+    setLoading(els.outWrap, true);
     setStatus(els.extractStatus, key ? '解密提取中…' : '提取中…', 'busy');
     try {
       const t0 = performance.now();
@@ -380,6 +432,7 @@
       imageDataToCanvas(els.outCanvas, res.imageData);
       els.outMeta.textContent = res.width + '×' + res.height + (res.encrypted ? ' · 已解密' : '');
       els.saveOutBtn.disabled = false;
+      setLoading(els.outWrap, false);
       const ms = performance.now() - t0;
       const msTxt = ms < 10 ? ms.toFixed(1) + ' ms' : Math.round(ms) + ' ms';
       setStatus(els.extractStatus, (res.encrypted ? '解密成功' : '提取成功') + ' · 逐像素无损 · ' + msTxt, 'ok');
@@ -390,6 +443,7 @@
       els.outCanvas.width = 0;
       els.outCanvas.height = 0;
       els.saveOutBtn.disabled = true;
+      setLoading(els.outWrap, false);
       setStatus(els.extractStatus, err && err.message ? err.message : '提取失败', 'err');
     }
   }
@@ -420,15 +474,14 @@
     els.saveOutBtn.disabled = true;
     const key = els.extractKey.value.trim();
     if (state.extractInfo && state.extractInfo.encrypted && !key) {
+      setAdvanced(els.extractAdvToggle, els.extractAdvBody, true);
+      setLoading(els.outWrap, false);
       setStatus(els.extractStatus, '该画作已加密，请输入解密密钥', 'err');
       return;
     }
+    setLoading(els.outWrap, true);
     setStatus(els.extractStatus, key ? '解密提取中…' : '提取中…', 'busy');
     state.extractTimer = setTimeout(runExtract, 300);
-  });
-
-  els.extractBtn.addEventListener('click', function () {
-    runExtract();
   });
 
   els.saveOutBtn.addEventListener('click', function () {
@@ -440,17 +493,50 @@
     els.artInput.value = '';
     els.artInput.click();
   });
+  els.uploadCreate.addEventListener('click', function () {
+    els.srcInput.value = '';
+    els.srcInput.click();
+  });
+  els.uploadExtract.addEventListener('click', function () {
+    els.artInput.value = '';
+    els.artInput.click();
+  });
+
+  // ---------- advanced toggles ----------
+  function bindAdvanced(toggle, body) {
+    toggle.addEventListener('click', function () {
+      setAdvanced(toggle, body, body.classList.contains('hidden'));
+    });
+  }
+  bindAdvanced(els.createAdvToggle, els.createAdvBody);
+  bindAdvanced(els.extractAdvToggle, els.extractAdvBody);
+
+  // ---------- lightbox ----------
+  function closeLightbox() {
+    els.lightbox.classList.add('hidden');
+    els.lightboxImg.removeAttribute('src');
+  }
+  function openLightbox(canvas) {
+    if (!canvas || !canvas.width || !canvas.height) return;
+    els.lightboxImg.src = canvas.toDataURL('image/png');
+    els.lightbox.classList.remove('hidden');
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.img-card canvas'), function (c) {
+    c.addEventListener('click', function () { openLightbox(c); });
+  });
+  els.lightbox.addEventListener('click', closeLightbox);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !els.lightbox.classList.contains('hidden')) closeLightbox();
+  });
 
   // ---------- landing / navigation ----------
   els.chooseCreate.addEventListener('click', function () {
     showView('create');
-    els.srcInput.value = '';
-    els.srcInput.click();
+    if (!state.createSrc) setStatus(els.createStatus, '请点击左侧卡片选择里图', '');
   });
   els.chooseExtract.addEventListener('click', function () {
     showView('extract');
-    els.artInput.value = '';
-    els.artInput.click();
+    if (!state.extractData) setStatus(els.extractStatus, '请点击左侧卡片选择表里图', '');
   });
   els.backCreate.addEventListener('click', function () { showView('landing'); });
   els.backExtract.addEventListener('click', function () { showView('landing'); });
@@ -462,16 +548,17 @@
       const q = new URLSearchParams(window.location.search);
       if (q.get('demo') === 'create') {
         showView('create');
-        if (q.get('style')) {
-          const st = q.get('style');
-          if (ReversibleImage.styles.some(function (s) { return s.key === st; })) {
-            state.style = st;
-            Array.prototype.forEach.call(els.styleSeg.querySelectorAll('button'), function (b) {
-              b.classList.toggle('active', b.dataset.style === st);
-            });
-          }
+        const st = q.get('style');
+        if (st && (st === 'custom' || ReversibleImage.styles.some(function (s) { return s.key === st; }))) {
+          state.style = st;
+          Array.prototype.forEach.call(els.styleSeg.querySelectorAll('button'), function (b) {
+            b.classList.toggle('active', b.dataset.style === st);
+          });
         }
-        if (q.get('key')) els.createKey.value = q.get('key');
+        if (q.get('key')) {
+          els.createKey.value = q.get('key');
+          setAdvanced(els.createAdvToggle, els.createAdvBody, true);
+        }
         if (q.get('cover') === '1') {
           const c = document.createElement('canvas');
           c.width = 800;
@@ -491,8 +578,12 @@
           cx.fillRect(60, 300, 280, 120);
           state.coverImg = c;
           state.coverName = '示例外衣 800x500';
-          updateCoverUI();
+          state.style = 'custom';
+          Array.prototype.forEach.call(els.styleSeg.querySelectorAll('button'), function (b) {
+            b.classList.toggle('active', b.dataset.style === 'custom');
+          });
         }
+        updateCoverUI();
         loadDemoCreate();
       } else if (q.get('demo') === 'extract') {
         showView('extract');

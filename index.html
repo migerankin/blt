@@ -3,24 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <title>Pic2Txt · 可逆抽象画</title>
 <style>
   :root {
-    --bg: #0c0d11;
-    --panel: #161922;
-    --panel-2: #1c202b;
-    --line: rgba(255, 255, 255, 0.08);
-    --line-strong: rgba(255, 255, 255, 0.16);
-    --text: #eef1f7;
-    --text-dim: #9aa3b5;
-    --text-faint: #6b7488;
-    --accent: #ffb648;
-    --accent-2: #ff7a59;
-    --accent-ink: #201400;
-    --ok: #5bd6a2;
-    --err: #ff6b7a;
+    --bg: #000000;
+    --panel: #16181c;
+    --panel-2: #000000;
+    --line: #2f3336;
+    --line-strong: #3e4144;
+    --text: #e7e9ea;
+    --text-dim: #71767b;
+    --text-faint: #536471;
+    --accent: #1d9bf0;
+    --accent-2: #1a8cd8;
+    --accent-ink: #ffffff;
+    --ok: #00ba7c;
+    --err: #f4212e;
     --radius: 16px;
-    --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
     --pad: clamp(14px, 4vw, 24px);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -28,13 +28,10 @@
   body {
     min-height: 100vh;
     min-height: 100dvh;
-    background:
-      radial-gradient(900px 500px at 12% -8%, rgba(255, 182, 72, 0.12), transparent 60%),
-      radial-gradient(800px 460px at 92% 4%, rgba(110, 168, 255, 0.12), transparent 62%),
-      var(--bg);
+    background: var(--bg);
     color: var(--text);
-    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-    font-size: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    font-size: 15px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
@@ -55,102 +52,137 @@
     min-height: calc(100vh - var(--pad) * 2);
     min-height: calc(100dvh - var(--pad) * 2);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; gap: clamp(22px, 5vw, 38px);
+    text-align: center; gap: clamp(20px, 5vw, 32px);
   }
   .landing-brand { display: flex; flex-direction: column; align-items: center; }
   .landing-mark {
-    width: 62px; height: 62px; border-radius: 18px;
+    width: 62px; height: 62px; border-radius: 50%;
     display: grid; place-items: center;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    color: var(--accent-ink); font-weight: 800; font-size: 17px;
-    letter-spacing: 0.5px; box-shadow: 0 10px 28px rgba(255, 150, 60, 0.28);
-    margin-bottom: 14px;
+    background: var(--accent); color: #fff; font-weight: 800; font-size: 17px;
+    letter-spacing: 0.5px; margin-bottom: 14px;
   }
-  .landing h1 { margin: 0; font-size: clamp(22px, 5vw, 30px); letter-spacing: 0.5px; }
-  .landing-sub { margin: 8px 0 0; color: var(--text-dim); font-size: clamp(12.5px, 3vw, 14px); max-width: 420px; }
+  .landing h1 { margin: 0; font-size: clamp(22px, 5vw, 30px); font-weight: 800; letter-spacing: 0.2px; }
+  .landing-sub { margin: 8px 0 0; color: var(--text-dim); font-size: clamp(13px, 3vw, 14.5px); max-width: 420px; }
   .choice-grid {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(12px, 3vw, 20px); width: 100%; max-width: 620px;
+    gap: clamp(12px, 3vw, 16px); width: 100%; max-width: 620px;
   }
   .choice-btn {
-    appearance: none; cursor: pointer; color: var(--text);
-    background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.01)), var(--panel);
-    border: 1px solid var(--line-strong); border-radius: 20px;
+    appearance: none; cursor: pointer; color: var(--text); text-align: center;
+    background: var(--panel);
+    border: 1px solid var(--line); border-radius: 16px;
     padding: clamp(18px, 4vw, 28px) clamp(14px, 3vw, 22px);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 6px; min-height: 168px; box-shadow: var(--shadow);
-    transition: transform 0.16s, border-color 0.16s, background 0.16s;
+    gap: 6px; min-height: 168px;
+    transition: background 0.15s, border-color 0.15s, transform 0.15s;
   }
-  .choice-btn:active { transform: scale(0.985); }
+  .choice-btn:active { transform: scale(0.985); background: #1c1f23; }
   @media (hover: hover) {
-    .choice-btn:hover { border-color: rgba(255, 182, 72, 0.45); background: linear-gradient(180deg, rgba(255,182,72,0.10), rgba(255,255,255,0.015)), var(--panel); }
+    .choice-btn:hover { background: #1d2025; border-color: #536471; }
   }
   .choice-icon {
-    width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
-    background: rgba(255, 182, 72, 0.14); color: var(--accent); font-size: 20px;
+    width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(29, 155, 240, 0.14); flex: none;
   }
+  .choice-icon img { display: block; width: 28px; height: 28px; object-fit: contain; }
   .choice-title { font-size: clamp(17px, 4vw, 20px); font-weight: 700; margin-top: 4px; }
   .choice-text { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .choice-desc { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
-  .landing-note { margin: 0; color: var(--text-faint); font-size: 12px; }
+  .choice-desc { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+  .landing-note { margin: 0; color: var(--text-faint); font-size: 12.5px; }
 
   /* ---------- workspace ---------- */
-  .workspace { display: flex; flex-direction: column; gap: 12px; }
-  .ws-head { display: flex; align-items: center; gap: 12px; padding: 2px 0; }
+  .workspace { display: flex; flex-direction: column; gap: 12px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .ws-head { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
   .back-btn {
-    appearance: none; cursor: pointer; color: var(--text-dim);
-    background: rgba(255,255,255,0.04); border: 1px solid var(--line);
-    border-radius: 11px; padding: 9px 13px; min-height: 42px;
-    display: inline-flex; align-items: center; gap: 5px;
-    transition: 0.15s; white-space: nowrap;
+    appearance: none; cursor: pointer; background: transparent; border: 0;
+    padding: 4px; margin-left: -4px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background 0.15s; flex: none;
   }
-  .back-btn:hover { color: var(--text); border-color: var(--line-strong); }
-  .ws-head h2 { margin: 0; font-size: clamp(16px, 4vw, 19px); font-weight: 700; }
+  .back-btn:hover { background: rgba(231, 233, 234, 0.1); }
+  .back-btn img { display: block; width: 20px; height: 20px; object-fit: contain; }
+  .ws-head h2 { margin: 0; font-size: clamp(17px, 4vw, 20px); font-weight: 800; }
   .panel {
-    background: linear-gradient(180deg, rgba(255,255,255,0.022), rgba(255,255,255,0)), var(--panel);
+    background: var(--panel);
     border: 1px solid var(--line); border-radius: var(--radius);
-    box-shadow: var(--shadow); padding: clamp(12px, 3vw, 16px);
+    padding: clamp(12px, 3vw, 16px);
   }
-  .field-label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 8px; letter-spacing: 0.3px; }
+  .field-label { display: block; font-size: 13px; color: var(--text-dim); margin-bottom: 8px; }
   .style-seg {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px; padding: 5px; border-radius: 14px;
-    background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line);
+    gap: 4px; padding: 4px; border-radius: 9999px;
+    background: var(--panel-2); border: 1px solid var(--line);
   }
   .style-seg button {
     appearance: none; border: none; background: transparent; color: var(--text-dim);
-    border-radius: 10px; padding: 11px 6px; min-height: 44px; cursor: pointer;
-    transition: background 0.16s, color 0.16s; line-height: 1.25; font-size: 12.5px; white-space: nowrap;
+    border-radius: 9999px; padding: 10px 4px; min-height: 36px; cursor: pointer;
+    transition: background 0.15s, color 0.15s; line-height: 1.2; font-size: 13px;
+    font-weight: 600; white-space: nowrap; min-width: 0;
   }
+  .style-seg button:hover { background: rgba(231, 233, 234, 0.08); color: var(--text); }
   .style-seg button.active {
-    background: linear-gradient(180deg, rgba(255,182,72,0.22), rgba(255,122,89,0.14));
-    color: var(--accent); font-weight: 650;
-    box-shadow: inset 0 0 0 1px rgba(255,182,72,0.35);
+    background: var(--accent); color: var(--accent-ink); font-weight: 700;
   }
+  .style-seg button.active:hover { background: var(--accent-2); color: var(--accent-ink); }
   .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .img-card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 13px; padding: 10px; min-width: 0; }
+  .img-card {
+    position: relative;
+    background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 14px; padding: 10px; min-width: 0;
+  }
   .canvas-wrap {
-    display: grid; place-items: center; min-height: 220px; border-radius: 9px;
+    position: relative;
+    display: grid; place-items: center; min-height: 220px; border-radius: 10px;
     background:
-      linear-gradient(45deg, rgba(255,255,255,0.035) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.035) 75%) 0 0 / 18px 18px,
-      linear-gradient(45deg, rgba(255,255,255,0.035) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.035) 75%) 9px 9px / 18px 18px,
-      rgba(0,0,0,0.22);
+      linear-gradient(45deg, rgba(231,233,234,0.04) 25%, transparent 25%, transparent 75%, rgba(231,233,234,0.04) 75%) 0 0 / 18px 18px,
+      linear-gradient(45deg, rgba(231,233,234,0.04) 25%, transparent 25%, transparent 75%, rgba(231,233,234,0.04) 75%) 9px 9px / 18px 18px,
+      var(--bg);
     overflow: hidden;
   }
-  .img-card canvas { display: block; max-width: 100%; max-height: 430px; width: auto; height: auto; border-radius: 6px; }
-  .img-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 11.5px; color: var(--text-dim); min-width: 0; }
+  .img-card canvas { display: block; max-width: 100%; max-height: 430px; width: auto; height: auto; border-radius: 6px; cursor: zoom-in; }
+  .img-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--text-dim); min-width: 0; }
   .img-meta b { color: var(--text); font-weight: 600; flex: none; }
   .img-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+  .img-card .btn.card-btn {
+    position: absolute; top: 10px; left: 10px; z-index: 3;
+    min-height: 34px; padding: 6px 12px; font-size: 12px;
+    background: rgba(0, 0, 0, 0.62); border-color: rgba(231, 233, 234, 0.35); color: #fff;
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  .img-card .btn.card-btn:hover { background: rgba(0, 0, 0, 0.82); }
+  .img-card:not(.has-image) .btn.card-btn { display: none; }
+  .upload-guide {
+    appearance: none; border: 0; background: transparent; color: var(--text-dim);
+    position: absolute; inset: 0; z-index: 2; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; padding: 12px; border-radius: 10px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .upload-guide:hover { background: rgba(231, 233, 234, 0.06); color: var(--text); }
+  .upload-guide span { font-size: 13px; }
+  .img-card.has-image .upload-guide { display: none; }
+  .canvas-wrap.loading::before {
+    content: ""; position: absolute; inset: 0; z-index: 1;
+    background: rgba(0, 0, 0, 0.5);
+  }
+  .canvas-wrap.loading::after {
+    content: ""; position: absolute; top: 50%; left: 50%;
+    width: 28px; height: 28px; margin: -14px 0 0 -14px; z-index: 2;
+    border: 3px solid rgba(231, 233, 234, 0.25); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
   .key-input {
     width: 100%; height: 50px; padding: 0 14px;
-    background: rgba(0, 0, 0, 0.28); border: 1px solid var(--line-strong);
-    border-radius: 13px; color: var(--text); outline: none;
+    background: var(--panel-2); border: 1px solid var(--line-strong);
+    border-radius: 12px; color: var(--text); outline: none;
     font-size: 16px; letter-spacing: 0.3px;
+    transition: border-color 0.15s, box-shadow 0.15s;
   }
-  .key-input:focus { border-color: rgba(255, 182, 72, 0.55); box-shadow: 0 0 0 3px rgba(255, 182, 72, 0.1); }
-  .key-input::placeholder { color: var(--text-faint); font-size: 13.5px; letter-spacing: 0; }
+  .key-input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .key-input::placeholder { color: var(--text-faint); font-size: 14px; letter-spacing: 0; }
   .status {
-    margin-top: 9px; font-size: 12.5px; color: var(--text-dim);
+    margin: 0; padding: 0 4px; font-size: 13px; color: var(--text-dim);
     display: flex; align-items: center; gap: 7px; line-height: 1.5; word-break: break-word;
   }
   .status::before {
@@ -162,55 +194,90 @@
   .status.err::before { background: var(--err); }
   .status.busy { color: var(--accent); }
   .status.busy::before { background: var(--accent); }
+  .adv-toggle {
+    appearance: none; border: 0; background: transparent; padding: 0; width: 100%;
+    display: flex; align-items: center; justify-content: space-between;
+    color: var(--text-dim); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .adv-toggle:hover { color: var(--text); }
+  .adv-toggle::after {
+    content: "▾"; font-size: 12px; line-height: 1;
+    transition: transform 0.15s;
+  }
+  .adv-toggle.open::after { transform: rotate(180deg); }
+  .adv-body { margin-top: 12px; }
   .btn {
-    appearance: none; cursor: pointer; font: inherit; min-height: 48px;
-    background: rgba(255,255,255,0.045); color: var(--text);
-    border: 1px solid var(--line-strong); border-radius: 13px;
-    padding: 10px 16px; transition: all 0.15s; white-space: nowrap;
-    display: inline-flex; align-items: center; justify-content: center;
+    appearance: none; cursor: pointer; font: inherit; min-height: 44px;
+    background: transparent; color: var(--text); font-weight: 700;
+    border: 1px solid #536471; border-radius: 9999px;
+    padding: 10px 18px; transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap; display: inline-flex; align-items: center; justify-content: center;
   }
-  .btn:hover { background: rgba(255,255,255,0.08); }
+  .btn:hover { background: rgba(231, 233, 234, 0.1); }
   .btn.primary {
-    border-color: transparent; color: var(--accent-ink); font-weight: 700;
-    background: linear-gradient(135deg, var(--accent), #ffc86b);
-    box-shadow: 0 6px 18px rgba(255, 170, 60, 0.22);
+    border-color: transparent; color: var(--accent-ink);
+    background: var(--accent);
   }
-  .btn.ghost { background: transparent; color: var(--text-dim); border-color: var(--line); }
-  .btn:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
-  .actions-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
-  .actions-bar .btn { flex: 1 1 140px; }
-  .actions-bar .btn.primary { flex: 1.5 1 180px; }
+  .btn.primary:hover { background: var(--accent-2); }
+  .btn.ghost { background: transparent; color: var(--text); border-color: var(--line-strong); }
+  .btn.ghost:hover { background: rgba(231, 233, 234, 0.1); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .actions-bar {
+    position: fixed; left: 0; right: 0; bottom: 14px; z-index: 20;
+    display: flex; justify-content: center; align-items: stretch; gap: 10px;
+    padding: 14px var(--pad) max(14px, env(safe-area-inset-bottom));
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.96) 55%, rgba(0, 0, 0, 0));
+    pointer-events: none;
+  }
+  .actions-bar .btn { pointer-events: auto; width: 100%; max-width: 1020px; }
+  .actions-bar .btn.primary { max-width: 1020px; }
   .cover-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .cover-text { min-width: 0; flex: 1 1 180px; }
   .cover-text .field-label { margin-bottom: 2px; }
-  .cover-info { font-size: 12px; color: var(--text-dim); line-height: 1.5; word-break: break-word; }
+  .cover-info { font-size: 12.5px; color: var(--text-dim); line-height: 1.5; word-break: break-word; }
   .cover-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .btn.small { min-height: 40px; padding: 8px 13px; font-size: 12.5px; border-radius: 11px; }
-  .has-cover .style-seg { opacity: 0.4; pointer-events: none; }
+  .btn.small { min-height: 38px; padding: 8px 14px; font-size: 13px; }
+
+  /* ---------- lightbox ---------- */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; background: rgba(0, 0, 0, 0.9);
+    cursor: zoom-out; animation: fadeIn 0.15s ease;
+  }
+  .lightbox img {
+    display: block; max-width: 100%; max-height: 100%;
+    width: auto; height: auto; object-fit: contain;
+    border-radius: 8px; box-shadow: 0 12px 48px rgba(0, 0, 0, 0.65);
+  }
+  .lightbox-close {
+    position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; z-index: 101;
+    appearance: none; cursor: pointer; color: #fff; font-weight: 700; font-size: 13px;
+    background: rgba(0, 0, 0, 0.62); border: 1px solid rgba(231, 233, 234, 0.35);
+    border-radius: 9999px; padding: 8px 14px; min-height: 36px;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
   /* ---------- mobile ---------- */
   @media (max-width: 720px) {
     .choice-grid { grid-template-columns: 1fr; max-width: 420px; gap: 12px; }
     .choice-btn {
       flex-direction: row; justify-content: flex-start; text-align: left;
-      min-height: 92px; padding: 16px 18px; gap: 14px; border-radius: 18px;
+      min-height: 92px; padding: 16px 18px; gap: 14px; border-radius: 16px;
     }
-    .choice-icon { flex: none; width: 46px; height: 46px; font-size: 22px; }
+    .choice-icon { width: 48px; height: 48px; }
     .choice-text { align-items: flex-start; gap: 2px; }
     .choice-title { margin-top: 0; font-size: 17px; }
     .compare-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .img-card { padding: 6px; border-radius: 11px; }
-    .canvas-wrap { min-height: 120px; border-radius: 7px; }
+    .img-card { padding: 6px; border-radius: 12px; }
+    .canvas-wrap { min-height: 120px; border-radius: 8px; }
     .img-card canvas { max-height: 44vw; }
-    .img-meta { margin-top: 6px; font-size: 10.5px; gap: 4px; }
-    .style-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .img-meta { margin-top: 6px; font-size: 11px; gap: 4px; }
+    .img-card .btn.card-btn { top: 6px; left: 6px; min-height: 26px; padding: 4px 10px; font-size: 11px; }
+    .style-seg button { padding: 10px 2px; font-size: 12px; }
     .cover-actions { width: 100%; }
     .cover-actions .btn { flex: 1 1 120px; }
-    .actions-bar .btn { flex: 1 1 120px; min-height: 46px; padding: 9px 10px; font-size: 13.5px; }
-    .actions-bar .btn.ghost { flex: 0.85 1 110px; }
-  }
-  @media (max-width: 380px) {
-    .actions-bar .btn { flex: 1 1 100%; }
+    .actions-bar .btn { min-height: 44px; padding: 9px 14px; font-size: 14px; }
   }
 </style>
 </head>
@@ -229,49 +296,49 @@
     </div> -->
     <div class="choice-grid">
       <button class="choice-btn" id="chooseCreate" type="button">
-        <span class="choice-icon">✦</span>
+        <span class="choice-icon"><img src="icon1.png" alt=""></span>
         <span class="choice-text">
-          <span class="choice-title">创作画作</span>
-          <span class="choice-desc">选择一张图片，生成抽象画</span>
+          <span class="choice-title">制作</span>
+          <!-- <span class="choice-desc">选择一张图片，制作抽象画</span> -->
         </span>
       </button>
       <button class="choice-btn" id="chooseExtract" type="button">
-        <span class="choice-icon">↩</span>
+        <span class="choice-icon"><img src="icon2.png" alt=""></span>
         <span class="choice-text">
-          <span class="choice-title">还原画作</span>
-          <span class="choice-desc">选择抽象画 PNG，还原原图</span>
+          <span class="choice-title">还原</span>
+          <!-- <span class="choice-desc">选择抽象画 PNG，还原原图</span> -->
         </span>
       </button>
     </div>
-    <p class="landing-note">本地处理，图片不会上传</p>
+    <p class="landing-note">本地处理，图片不会选择</p>
   </section>
 
   <!-- Create workspace -->
   <section id="createView" class="workspace hidden">
     <div class="ws-head">
-      <button class="back-btn" id="backCreate" type="button">返回</button>
-      <h2>创作画作</h2>
+      <button class="back-btn" id="backCreate" type="button" aria-label="返回"><img src="return.png" alt="返回"></button>
+      <h2>制作表里图</h2>
     </div>
 
     <div class="panel">
-      <div class="field-label" id="styleLabel">抽象画风格</div>
+      <div class="field-label" id="styleLabel">表图</div>
       <div class="style-seg" id="styleSeg">
-        <button data-style="marble" type="button">流体</button>
-        <button data-style="nebula" type="button">光斑</button>
         <button data-style="bauhaus" type="button" class="active">包豪斯</button>
+        <button data-style="custom" type="button">自定义</button>
+        <button data-style="marble" type="button">流体</button>
         <button data-style="qr" type="button">二维码</button>
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel hidden" id="coverPanel">
       <div class="cover-row">
         <div class="cover-text">
-          <div class="field-label">外衣图（可选上传）</div>
-          <div class="cover-info" id="coverInfo">不上传则使用程序生成的抽象画</div>
+          <!-- <div class="field-label">外衣图</div> -->
+          <div class="cover-info" id="coverInfo">请选择一张图片作为表图</div>
         </div>
         <div class="cover-actions">
           <input id="coverInput" class="hidden-input" type="file" accept="image/*">
-          <button class="btn small" id="coverBtn" type="button">上传外衣</button>
+          <button class="btn small" id="coverBtn" type="button">选择</button>
           <button class="btn ghost small" id="clearCoverBtn" type="button" hidden>移除</button>
         </div>
       </div>
@@ -279,27 +346,33 @@
 
     <div class="panel">
       <div class="compare-grid">
-        <div class="img-card">
-          <div class="canvas-wrap"><canvas id="srcCanvas"></canvas></div>
-          <div class="img-meta"><b>原图</b><span id="srcMeta">未选择图片</span></div>
+        <div class="img-card" id="srcCard">
+          <div class="canvas-wrap">
+            <button class="upload-guide" id="uploadCreate" type="button"><span>选择图片</span></button>
+            <canvas id="srcCanvas"></canvas>
+          </div>
+          <button class="btn small card-btn" id="reselectCreate" type="button">重选</button>
+          <div class="img-meta"><b>里图</b><span id="srcMeta">未选择图片</span></div>
         </div>
         <div class="img-card">
-          <div class="canvas-wrap"><canvas id="artCanvas"></canvas></div>
-          <div class="img-meta"><b>预览图</b><span id="artMeta">—</span></div>
+          <div class="canvas-wrap" id="artWrap"><canvas id="artCanvas"></canvas></div>
+          <div class="img-meta"><b>生成结果</b><span id="artMeta">—</span></div>
         </div>
       </div>
     </div>
 
     <div class="panel">
-      <label class="field-label" for="createKey">加密密钥（可选）</label>
-      <input id="createKey" class="key-input" type="password" autocomplete="new-password"
-             autocapitalize="off" autocorrect="off" spellcheck="false"
-             placeholder="留空不加密">
-      <div class="status" id="createStatus">请选择图片</div>
+      <button class="adv-toggle" id="createAdvToggle" type="button" aria-expanded="false">高级</button>
+      <div class="adv-body hidden" id="createAdvBody">
+        <label class="field-label" for="createKey">加密密钥（可选）</label>
+        <input id="createKey" class="key-input" type="password" autocomplete="new-password"
+               autocapitalize="off" autocorrect="off" spellcheck="false"
+               placeholder="留空不加密">
+      </div>
     </div>
+    <div class="status" id="createStatus">请点击左侧卡片选择里图</div>
 
     <div class="actions-bar">
-      <button class="btn ghost" id="reselectCreate" type="button">重新选图</button>
       <button class="btn primary" id="saveArtBtn" type="button" disabled>保存</button>
     </div>
   </section>
@@ -307,38 +380,48 @@
   <!-- Extract workspace -->
   <section id="extractView" class="workspace hidden">
     <div class="ws-head">
-      <button class="back-btn" id="backExtract" type="button">返回</button>
+      <button class="back-btn" id="backExtract" type="button" aria-label="返回"><img src="return.png" alt="返回"></button>
       <h2>还原画作</h2>
     </div>
 
     <div class="panel">
       <div class="compare-grid">
-        <div class="img-card">
-          <div class="canvas-wrap"><canvas id="artInCanvas"></canvas></div>
-          <div class="img-meta"><b>抽象画</b><span id="artInMeta">未选择文件</span></div>
+        <div class="img-card" id="artInCard">
+          <div class="canvas-wrap">
+            <button class="upload-guide" id="uploadExtract" type="button"><span>选择图片</span></button>
+            <canvas id="artInCanvas"></canvas>
+          </div>
+          <button class="btn small card-btn" id="reselectExtract" type="button">重选</button>
+          <div class="img-meta"><b>表里图</b><span id="artInMeta">未选择文件</span></div>
         </div>
         <div class="img-card">
-          <div class="canvas-wrap"><canvas id="outCanvas"></canvas></div>
-          <div class="img-meta"><b>还原原图</b><span id="outMeta">—</span></div>
+          <div class="canvas-wrap" id="outWrap"><canvas id="outCanvas"></canvas></div>
+          <div class="img-meta"><b>提取结果</b><span id="outMeta">—</span></div>
         </div>
       </div>
     </div>
 
     <div class="panel">
-      <label class="field-label" for="extractKey">解密密钥</label>
-      <input id="extractKey" class="key-input" type="password" autocomplete="off"
-             autocapitalize="off" autocorrect="off" spellcheck="false"
-             placeholder="画作已加密时填写；未加密可留空">
-      <div class="status" id="extractStatus">请选择抽象画 PNG</div>
+      <button class="adv-toggle" id="extractAdvToggle" type="button" aria-expanded="false">高级</button>
+      <div class="adv-body hidden" id="extractAdvBody">
+        <label class="field-label" for="extractKey">密钥</label>
+        <input id="extractKey" class="key-input" type="password" autocomplete="off"
+               autocapitalize="off" autocorrect="off" spellcheck="false"
+               placeholder="">
+      </div>
     </div>
+    <div class="status" id="extractStatus">请点击左侧卡片选择表里图</div>
 
     <div class="actions-bar">
-      <button class="btn ghost" id="reselectExtract" type="button">重新选择</button>
-      <button class="btn" id="extractBtn" type="button" disabled>提取原图</button>
-      <button class="btn primary" id="saveOutBtn" type="button" disabled>保存原图 PNG</button>
+      <button class="btn primary" id="saveOutBtn" type="button" disabled>保存</button>
     </div>
   </section>
 
+</div>
+
+<div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="查看大图">
+  <img id="lightboxImg" alt="">
+  <button class="lightbox-close" type="button">关闭</button>
 </div>
 
 <script src="../dog-data.js"></script>
