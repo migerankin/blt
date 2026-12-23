@@ -77,20 +77,42 @@
     el.textContent = text;
     el.className = 'status' + (kind ? ' ' + kind : '');
   }
-  function setCanvasSizeText(canvas, metaEl, isValid) {
-    if (!canvas || !canvas.width || !canvas.height) {
-      metaEl.textContent = '—';
-      return;
-    }
-    metaEl.textContent = '计算中…';
-    canvas.toBlob(function (blob) {
-      if (!blob || (isValid && !isValid())) return;
-      metaEl.textContent = (blob.size / 1048576).toFixed(2) + ' MB';
-    }, 'image/png');
+  function measureImageDataMB(img) {
+    return new Promise(function (resolve) {
+      if (!img || !img.width || !img.height) { resolve('—'); return; }
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
+      c.toBlob(function (blob) {
+        resolve(blob ? (blob.size / 1048576).toFixed(2) + ' MB' : '—');
+      }, 'image/png');
+    });
   }
   function setLoading(el, on) {
     if (!el) return;
     el.classList.toggle('loading', !!on);
+  }
+  const MIN_LOADING_MS = 1000;
+  const loadingSince = { create: 0, extract: 0 };
+  function startLoading(wrap, key) {
+    loadingSince[key] = performance.now();
+    setLoading(wrap, true);
+  }
+  function stopLoadingMin(wrap, key, isCurrent) {
+    const wait = Math.max(0, MIN_LOADING_MS - (performance.now() - loadingSince[key]));
+    if (wait <= 0) {
+      setLoading(wrap, false);
+      return;
+    }
+    setTimeout(function () {
+      if (isCurrent && !isCurrent()) return;
+      setLoading(wrap, false);
+    }, wait);
+  }
+  function waitLoadingMin(key) {
+    const wait = Math.max(0, MIN_LOADING_MS - (performance.now() - loadingSince[key]));
+    return new Promise(function (resolve) { setTimeout(resolve, wait); });
   }
   function setAdvanced(toggle, body, open) {
     body.classList.toggle('hidden', !open);
@@ -287,7 +309,7 @@
       loadNaiwaCover(function (ok) {
         if (!ok) {
           els.artMeta.textContent = '表图加载失败';
-          setLoading(els.artWrap, false);
+          stopLoadingMin(els.artWrap, 'create', function () { return seq === state.createGenSeq; });
           return;
         }
         if (state.style === 'naiwa') generateArtwork();
@@ -306,7 +328,7 @@
     }
     els.saveArtBtn.disabled = true;
     els.saveTip.classList.add('hidden');
-    setLoading(els.artWrap, true);
+    startLoading(els.artWrap, 'create');
     try {
       let coverData = null;
       let plan = null;
@@ -340,13 +362,18 @@
         if (a[j] !== b[j] || a[j + 1] !== b[j + 1] || a[j + 2] !== b[j + 2]) diff++;
       }
       if (diff !== 0) throw new Error('可逆自检失败（差异 ' + diff + ' 像素）');
+      const sizeText = await measureImageDataMB(res.imageData);
+      await waitLoadingMin('create');
+      if (seq !== state.createGenSeq) return;
       state.art = res;
       imageDataToCanvas(els.artCanvas, res.imageData);
+      els.artMeta.textContent = sizeText;
       els.saveArtBtn.disabled = false;
       els.saveTip.classList.remove('hidden');
       setLoading(els.artWrap, false);
-      setCanvasSizeText(els.artCanvas, els.artMeta, function () { return seq === state.createGenSeq; });
     } catch (err) {
+      if (seq !== state.createGenSeq) return;
+      await waitLoadingMin('create');
       if (seq !== state.createGenSeq) return;
       state.art = null;
       els.artMeta.textContent = '制作失败';
@@ -380,12 +407,12 @@
     }
     updateCoverUI();
     if (state.style === 'naiwa') {
-      if (state.createSrc) setLoading(els.artWrap, true);
+      if (state.createSrc) startLoading(els.artWrap, 'create');
       loadNaiwaCover(function (ok) {
         if (state.style !== 'naiwa') return;
         if (!ok) {
           els.artMeta.textContent = '表图加载失败';
-          setLoading(els.artWrap, false);
+          stopLoadingMin(els.artWrap, 'create', function () { return state.style === 'naiwa'; });
           return;
         }
         if (state.createSrc) generateArtwork();
@@ -490,21 +517,23 @@
       return;
     }
     els.saveOutBtn.disabled = true;
-    setLoading(els.outWrap, true);
+    startLoading(els.outWrap, 'extract');
     setStatus(els.extractStatus, key ? '解密还原中…' : '还原中…', 'busy');
     try {
-      const t0 = performance.now();
       const res = await ReversibleImage.inverse(state.extractData, { key: key });
+      if (seq !== state.extractSeq) return;
+      const sizeText = await measureImageDataMB(res.imageData);
+      await waitLoadingMin('extract');
       if (seq !== state.extractSeq) return;
       state.out = res;
       imageDataToCanvas(els.outCanvas, res.imageData);
+      els.outMeta.textContent = sizeText;
       els.saveOutBtn.disabled = false;
       setLoading(els.outWrap, false);
-      setCanvasSizeText(els.outCanvas, els.outMeta, function () { return seq === state.extractSeq; });
-      const ms = performance.now() - t0;
-      const msTxt = ms < 10 ? ms.toFixed(1) + ' ms' : Math.round(ms) + ' ms';
-      setStatus(els.extractStatus, (res.encrypted ? '解密成功' : '还原成功'), 'ok');
+      setStatus(els.extractStatus, (res.encrypted ? '解密成功 √' : '还原成功'), 'ok');
     } catch (err) {
+      if (seq !== state.extractSeq) return;
+      await waitLoadingMin('extract');
       if (seq !== state.extractSeq) return;
       state.out = null;
       els.outMeta.textContent = '—';

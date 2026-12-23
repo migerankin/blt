@@ -11,6 +11,7 @@
     --bg: #000000;
     --panel: #16181c;
     --panel-2: #000000;
+    --wrap-bg: #101216;
     --line: #2f3336;
     --line-strong: #3e4144;
     --text: #e7e9ea;
@@ -135,20 +136,21 @@
   .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .img-card {
     position: relative;
+    display: flex; flex-direction: column; height: 100%;
     background: var(--panel-2); border: 1px solid var(--line);
     border-radius: 14px; padding: 10px; min-width: 0;
   }
   .canvas-wrap {
-    position: relative;
+    position: relative; flex: 1 1 auto;
     display: grid; place-items: center; min-height: 220px; border-radius: 10px;
     background:
       linear-gradient(45deg, rgba(231,233,234,0.04) 25%, transparent 25%, transparent 75%, rgba(231,233,234,0.04) 75%) 0 0 / 18px 18px,
       linear-gradient(45deg, rgba(231,233,234,0.04) 25%, transparent 25%, transparent 75%, rgba(231,233,234,0.04) 75%) 9px 9px / 18px 18px,
-      var(--bg);
+      var(--wrap-bg);
     overflow: hidden;
   }
   .img-card canvas { display: block; max-width: 100%; max-height: 430px; width: auto; height: auto; border-radius: 6px; cursor: zoom-in; }
-  .img-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--text-dim); min-width: 0; }
+  .img-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--text-dim); min-width: 0; padding: 0 4px; }
   .img-meta b { color: var(--text); font-weight: 600; flex: none; }
   .img-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
   .img-card .btn.card-btn {
@@ -171,7 +173,7 @@
   .img-card.has-image .upload-guide { display: none; }
   .canvas-wrap.loading::before {
     content: ""; position: absolute; inset: 0; z-index: 1;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(0, 0, 0, 0.78);
   }
   .canvas-wrap.loading::after {
     content: ""; position: absolute; top: 50%; left: 50%;
@@ -209,10 +211,13 @@
   }
   .adv-toggle:hover { color: var(--text); }
   .adv-toggle::after {
-    content: "▾"; font-size: 12px; line-height: 1;
-    transition: transform 0.15s;
+    content: ""; width: 12px; height: 12px; flex: none;
+    background: url(return.png) center / contain no-repeat;
+    opacity: 0.75; transition: transform 0.2s, opacity 0.2s;
+    transform: rotate(-90deg);
   }
-  .adv-toggle.open::after { transform: rotate(180deg); }
+  .adv-toggle:hover::after { opacity: 1; }
+  .adv-toggle.open::after { transform: rotate(90deg); }
   .adv-body { margin-top: 12px; }
   .btn {
     appearance: none; cursor: pointer; font: inherit; min-height: 44px;
@@ -384,9 +389,9 @@
           <button class="btn small card-btn" id="reselectCreate" type="button">重选</button>
           <div class="img-meta"><b>里图</b><span id="srcMeta">未选择图片</span></div>
         </div>
-        <div class="img-card">
+        <div class="img-card" style="background-color: #1d9bf0;">
           <div class="canvas-wrap" id="artWrap"><canvas id="artCanvas"></canvas></div>
-          <div class="img-meta"><b>制作成果</b><span id="artMeta">—</span></div>
+          <div class="img-meta"><b style="color: #000000;">制作成果</b><span id="artMeta" style="color: #292c2e;">—</span></div>
         </div>
       </div>
     </div>
@@ -426,9 +431,9 @@
           <button class="btn small card-btn" id="reselectExtract" type="button">重选</button>
           <div class="img-meta"><b>表里图</b><span id="artInMeta">未选择文件</span></div>
         </div>
-        <div class="img-card">
+        <div class="img-card" style="background-color: #1d9bf0;">
           <div class="canvas-wrap" id="outWrap"><canvas id="outCanvas"></canvas></div>
-          <div class="img-meta"><b>还原结果</b><span id="outMeta">—</span></div>
+          <div class="img-meta"><b style="color: #000000;">还原结果</b><span id="outMeta" style="color: #292c2e;">—</span></div>
         </div>
       </div>
     </div>
