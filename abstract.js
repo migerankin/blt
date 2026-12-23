@@ -95,10 +95,7 @@
   const PALETTE_MAP = {};
   PALETTE_LIST.forEach(function (p) { PALETTE_MAP[p.key] = p; });
   const STYLE_LIST = [
-    { key: 'marble', name: '流体大理石' },
-    { key: 'nebula', name: '星云光斑' },
-    { key: 'bauhaus', name: '包豪斯构成' },
-    { key: 'qr', name: '二维码' }
+    { key: 'bauhaus', name: '包豪斯构成' }
   ];
   const STYLE_MAP = {};
   STYLE_LIST.forEach(function (s) { STYLE_MAP[s.key] = s; });
@@ -142,20 +139,7 @@
     return best;
   }
 
-  // ---------- procedural art styles ----------
-  function sampleRawPalette(colors, t) {
-    if (t < 0) t = 0; else if (t > 1) t = 1;
-    const x = t * (colors.length - 1);
-    const i = Math.min(colors.length - 2, Math.floor(x));
-    const f = x - i;
-    const a = colors[i], b = colors[i + 1];
-    return [
-      a[0] + (b[0] - a[0]) * f,
-      a[1] + (b[1] - a[1]) * f,
-      a[2] + (b[2] - a[2]) * f
-    ];
-  }
-
+  // ---------- procedural art style (bauhaus) ----------
   function cellHash(cx, cy, seed) {
     let h = (seed ^ Math.imul(cx + 1, 374761393) ^ Math.imul(cy + 1, 668265263)) >>> 0;
     h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
@@ -163,261 +147,68 @@
     return (h ^ (h >>> 16)) >>> 0;
   }
 
-  function mixColor(a, b, t) {
-    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  }
-  function lightenColor(c, t) { return mixColor(c, [255, 255, 255], t); }
-  function darkenColor(c, t) { return mixColor(c, [0, 0, 0], t); }
-
-  // ---------- flat shape rasterizers (used by bauhaus-like graphic styles) ----------
-  function fillAll(out, W, H, col) {
-    const len = W * H * 4;
-    for (let o = 0; o < len; o += 4) {
-      out[o] = col[0]; out[o + 1] = col[1]; out[o + 2] = col[2]; out[o + 3] = 255;
-    }
-  }
-  function fillRectCol(out, W, H, x, y, w, h, col) {
-    let x0 = Math.round(x), y0 = Math.round(y), x1 = Math.round(x + w), y1 = Math.round(y + h);
-    if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0;
-    if (x1 > W) x1 = W; if (y1 > H) y1 = H;
-    if (x1 <= x0 || y1 <= y0) return;
-    const r = col[0], g = col[1], b = col[2];
-    for (let yy = y0; yy < y1; yy++) {
-      let o = (yy * W + x0) * 4;
-      for (let xx = x0; xx < x1; xx++, o += 4) {
-        out[o] = r; out[o + 1] = g; out[o + 2] = b; out[o + 3] = 255;
-      }
-    }
-  }
-  function makeQrParams(seed, palette, W, H) {
-    const rng = mulberry32((seed ^ 0x0A11CE55) >>> 0);
-    const cols = palette.colors;
-    const n = 25 + 4 * Math.floor(rng() * 3);
-    const mods = new Uint8Array(n * n);
-    const reserved = new Uint8Array(n * n);
-    function setFinder(ox, oy) {
-      for (let dy = -1; dy <= 7; dy++) {
-        for (let dx = -1; dx <= 7; dx++) {
-          const x = ox + dx, y = oy + dy;
-          if (x < 0 || y < 0 || x >= n || y >= n) continue;
-          reserved[y * n + x] = 1;
-          if (dx >= 0 && dx <= 6 && dy >= 0 && dy <= 6) {
-            const dark = dx === 0 || dx === 6 || dy === 0 || dy === 6 ||
-              (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4);
-            if (dark) mods[y * n + x] = 1;
-          }
-        }
-      }
-    }
-    setFinder(0, 0);
-    setFinder(n - 7, 0);
-    setFinder(0, n - 7);
-    // alignment pattern near bottom-right for version >= 2
-    const ac = n - 7;
-    for (let dy = -2; dy <= 2; dy++) {
-      for (let dx = -2; dx <= 2; dx++) {
-        const x = ac + dx, y = ac + dy;
-        if (x < 0 || y < 0 || x >= n || y >= n) continue;
-        reserved[y * n + x] = 1;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1) mods[y * n + x] = 1;
-      }
-    }
-    // timing patterns
-    for (let i = 8; i < n - 8; i++) {
-      if (!reserved[6 * n + i]) {
-        reserved[6 * n + i] = 1;
-        if ((i & 1) === 0) mods[6 * n + i] = 1;
-      }
-      if (!reserved[i * n + 6]) {
-        reserved[i * n + 6] = 1;
-        if ((i & 1) === 0) mods[i * n + 6] = 1;
-      }
-    }
-    // seeded data modules
-    for (let y = 0; y < n; y++) {
-      for (let x = 0; x < n; x++) {
-        const idx = y * n + x;
-        if (reserved[idx]) continue;
-        mods[idx] = rng() < 0.47 ? 1 : 0;
-      }
-    }
-    return {
-      n: n,
-      mods: mods,
-      bg: lightenColor(cols[4], 0.55),
-      fg: darkenColor(cols[0], 0.12),
-      accent: cols[2],
-      quiet: 2,
-      logoX: Math.floor(n / 2) - 2,
-      logoY: Math.floor(n / 2) - 2
-    };
-  }
-
   function makeStyleParams(style, seed, palette, W, H) {
     const rng = mulberry32((seed ^ hashString(style) ^ 0xA5A5A5A5) >>> 0);
-    const ph = [];
-    for (let i = 0; i < 12; i++) ph.push(rng() * Math.PI * 2);
-    if (style === 'nebula') {
-      const blobs = [];
-      for (let i = 0; i < 6; i++) {
-        const c = sampleRawPalette(palette.colors, 0.55 + rng() * 0.45);
-        blobs.push({
-          x: (rng() * 2 - 1) * 0.95,
-          y: (rng() * 2 - 1) * 0.9,
-          k: 1 / Math.pow(0.16 + rng() * 0.42, 2),
-          amp: 0.55 + rng() * 0.95,
-          sy: 0.8 + rng() * 0.55,
-          r: c[0], g: c[1], b: c[2]
+    for (let i = 0; i < 12; i++) rng();
+    const cellBase = Math.min(W, H) / (6 + Math.floor(rng() * 3));
+    const cell = Math.max(22, Math.round(cellBase));
+    const cols = Math.ceil(W / cell), rows = Math.ceil(H / cell);
+    const cells = [];
+    for (let cy = 0; cy < rows; cy++) {
+      for (let cx = 0; cx < cols; cx++) {
+        const h = cellHash(cx, cy, seed ^ 0x13579BDF);
+        const bgIdx = (h >>> 2) % palette.colors.length;
+        let fgIdx = (bgIdx + 1 + ((h >>> 8) % (palette.colors.length - 1))) % palette.colors.length;
+        cells.push({
+          shape: h % 7,
+          bg: palette.colors[bgIdx],
+          fg: palette.colors[fgIdx],
+          p0: 0.12 + ((h >>> 11) & 63) / 63 * 0.55,
+          p1: 0.18 + ((h >>> 17) & 63) / 63 * 0.38,
+          p2: 0.25 + ((h >>> 23) & 31) / 31 * 0.5,
+          p3: 4 + ((h >>> 5) & 7) * 2
         });
       }
-      return { ph: ph, blobs: blobs };
     }
-    if (style === 'bauhaus') {
-      const cellBase = Math.min(W, H) / (6 + Math.floor(rng() * 3));
-      const cell = Math.max(22, Math.round(cellBase));
-      const cols = Math.ceil(W / cell), rows = Math.ceil(H / cell);
-      const cells = [];
-      for (let cy = 0; cy < rows; cy++) {
-        for (let cx = 0; cx < cols; cx++) {
-          const h = cellHash(cx, cy, seed ^ 0x13579BDF);
-          const bgIdx = (h >>> 2) % palette.colors.length;
-          let fgIdx = (bgIdx + 1 + ((h >>> 8) % (palette.colors.length - 1))) % palette.colors.length;
-          cells.push({
-            shape: h % 7,
-            bg: palette.colors[bgIdx],
-            fg: palette.colors[fgIdx],
-            p0: 0.12 + ((h >>> 11) & 63) / 63 * 0.55,
-            p1: 0.18 + ((h >>> 17) & 63) / 63 * 0.38,
-            p2: 0.25 + ((h >>> 23) & 31) / 31 * 0.5,
-            p3: 4 + ((h >>> 5) & 7) * 2
-          });
-        }
-      }
-      return { cell: cell, cols: cols, rows: rows, cells: cells, ph: ph };
-    }
-    if (style === 'qr') return makeQrParams(seed, palette, W, H);
-    return { ph: ph };
-  }
-
-  function renderQrArt(out, W, H, p) {
-    fillAll(out, W, H, p.bg);
-    const n = p.n, quiet = p.quiet;
-    const mod = Math.max(1, Math.min(Math.floor(W / (n + quiet * 2)), Math.floor(H / (n + quiet * 2))));
-    const size = mod * n;
-    const ox = Math.floor((W - size) / 2), oy = Math.floor((H - size) / 2);
-    for (let y = 0; y < n; y++) {
-      for (let x = 0; x < n; x++) {
-        if (p.mods[y * n + x]) fillRectCol(out, W, H, ox + x * mod, oy + y * mod, mod, mod, p.fg);
-      }
-    }
-    const lx = p.logoX, ly = p.logoY;
-    fillRectCol(out, W, H, ox + lx * mod, oy + ly * mod, 5 * mod, 5 * mod, p.bg);
-    fillRectCol(out, W, H, ox + (lx + 1) * mod, oy + (ly + 1) * mod, 3 * mod, 3 * mod, p.accent);
-    fillRectCol(out, W, H, ox + (lx + 2) * mod, oy + (ly + 2) * mod, mod, mod, p.bg);
+    return { cell: cell, cols: cols, rows: rows, cells: cells };
   }
 
   function renderArt(style, out, W, H, seed, palette, params) {
-    const lut = palette.lut;
-    const invW = 1 / W, invH = 1 / H;
+    const cell = params.cell, cols = params.cols, rows = params.rows, cells = params.cells;
     let x, y, o;
-
-    if (style === 'marble') {
-      const ph = params.ph;
-      for (y = 0; y < H; y++) {
-        const Y = y * invH * 2 - 1;
-        const sy0 = Math.sin(Y * 4.1 + ph[0]);
-        const cy0 = Math.cos(Y * 3.7 + ph[3]);
-        const sy5 = Math.sin(Y * 12.7 + ph[5]);
-        const rowBase = Y * 6.9;
-        o = y * W * 4;
-        for (x = 0; x < W; x++, o += 4) {
-          const X = x * invW * 2 - 1;
-          const wx = X + 0.40 * sy0 + 0.22 * Math.sin((X + Y) * 7.3 + ph[1]) + 0.11 * Math.cos(X * 13.1 + ph[2]);
-          const wy = Y + 0.38 * cy0 + 0.22 * Math.sin((X - Y) * 6.9 + ph[4]) + 0.11 * sy5;
-          const s1 = Math.sin(wx * 4.6 + wy * 3.3 + ph[6]);
-          const s2 = Math.sin(wx * 9.7 - wy * 8.1 + s1 * 2.1 + ph[7]);
-          const s3 = Math.sin((wx * wx + wy * wy) * 3.1 + ph[8]);
-          let t = 0.5 + 0.27 * s1 + 0.17 * s2 + 0.06 * s3;
-          t = t * 0.86 + 0.14 * (0.5 + 0.5 * Math.sin(X * 2.3 - Y * 1.7 + ph[9]));
-          let li = (t * 255) | 0;
-          if (li < 0) li = 0; else if (li > 255) li = 255;
-          const k = li * 3;
-          out[o] = lut[k]; out[o + 1] = lut[k + 1]; out[o + 2] = lut[k + 2]; out[o + 3] = 255;
-          void rowBase;
+    for (y = 0; y < H; y++) {
+      const cy0 = Math.min(rows - 1, (y / cell) | 0);
+      o = y * W * 4;
+      for (x = 0; x < W; x++, o += 4) {
+        const cx0 = Math.min(cols - 1, (x / cell) | 0);
+        const g = cells[cy0 * cols + cx0];
+        const lx = x - cx0 * cell, ly = y - cy0 * cell;
+        const c = cell * 0.5;
+        let fg = false;
+        const sh = g.shape;
+        if (sh === 0) {
+          const dx = lx - c, dy = ly - c;
+          fg = dx * dx + dy * dy < (cell * g.p1) * (cell * g.p1);
+        } else if (sh === 1) {
+          fg = lx + ly < cell * (0.65 + g.p0 * 0.8);
+        } else if (sh === 2) {
+          fg = (((lx + ly + g.p0 * cell) / (cell * 0.2)) | 0) % 2 === 0;
+        } else if (sh === 3) {
+          fg = lx > cell * g.p0 && lx < cell * (g.p0 + 0.42) && ly > cell * 0.12 && ly < cell * 0.88;
+        } else if (sh === 4) {
+          const dx = lx - c, dy = ly - c, d = Math.sqrt(dx * dx + dy * dy);
+          fg = d < cell * 0.46 && (((d / (cell * 0.12)) | 0) % 2 === 0);
+        } else if (sh === 5) {
+          const dx = lx, dy = ly;
+          fg = dx * dx + dy * dy < (cell * (0.75 + g.p0 * 0.3)) * (cell * (0.75 + g.p0 * 0.3));
+        } else {
+          const dx = lx - cell * 0.72, dy = ly - cell * 0.3;
+          fg = dx * dx + dy * dy < (cell * g.p1) * (cell * g.p1);
         }
+        const col = fg ? g.fg : g.bg;
+        const shade = 1 + 0.07 * (lx / cell - 0.5) + 0.05 * (ly / cell - 0.5);
+        out[o] = col[0] * shade; out[o + 1] = col[1] * shade; out[o + 2] = col[2] * shade; out[o + 3] = 255;
       }
-      return;
-    }
-
-    if (style === 'nebula') {
-      const ph = params.ph, blobs = params.blobs;
-      const bg = palette.colors[0];
-      for (y = 0; y < H; y++) {
-        const Y = y * invH * 2 - 1;
-        o = y * W * 4;
-        for (x = 0; x < W; x++, o += 4) {
-          const X = x * invW * 2 - 1;
-          const t0 = 0.08 + 0.28 * (0.5 + 0.5 * Math.sin(X * 1.7 + Y * 2.1 + ph[0]));
-          const li = Math.max(0, Math.min(255, (t0 * 255) | 0)) * 3;
-          let r = bg[0] * 0.55 + lut[li] * 0.42;
-          let g = bg[1] * 0.55 + lut[li + 1] * 0.42;
-          let b = bg[2] * 0.55 + lut[li + 2] * 0.42;
-          for (let j = 0; j < blobs.length; j++) {
-            const bl = blobs[j];
-            const dx = X - bl.x, dy = (Y - bl.y) * bl.sy;
-            const d2 = dx * dx + dy * dy;
-            const w = bl.amp / ((1 + d2 * bl.k) * (1 + d2 * bl.k));
-            r += bl.r * w; g += bl.g * w; b += bl.b * w;
-          }
-          const wav = 0.5 + 0.5 * Math.sin(X * 4.1 - Y * 3.3 + ph[1] + Math.sin(X * 7.0 + ph[2]) * 0.8);
-          r += 22 * wav; g += 18 * wav; b += 28 * wav;
-          out[o] = r; out[o + 1] = g; out[o + 2] = b; out[o + 3] = 255;
-        }
-      }
-      return;
-    }
-
-    if (style === 'bauhaus') {
-      const cell = params.cell, cols = params.cols, rows = params.rows, cells = params.cells;
-      for (y = 0; y < H; y++) {
-        const cy0 = Math.min(rows - 1, (y / cell) | 0);
-        o = y * W * 4;
-        for (x = 0; x < W; x++, o += 4) {
-          const cx0 = Math.min(cols - 1, (x / cell) | 0);
-          const g = cells[cy0 * cols + cx0];
-          const lx = x - cx0 * cell, ly = y - cy0 * cell;
-          const c = cell * 0.5;
-          let fg = false;
-          const sh = g.shape;
-          if (sh === 0) {
-            const dx = lx - c, dy = ly - c;
-            fg = dx * dx + dy * dy < (cell * g.p1) * (cell * g.p1);
-          } else if (sh === 1) {
-            fg = lx + ly < cell * (0.65 + g.p0 * 0.8);
-          } else if (sh === 2) {
-            fg = (((lx + ly + g.p0 * cell) / (cell * 0.2)) | 0) % 2 === 0;
-          } else if (sh === 3) {
-            fg = lx > cell * g.p0 && lx < cell * (g.p0 + 0.42) && ly > cell * 0.12 && ly < cell * 0.88;
-          } else if (sh === 4) {
-            const dx = lx - c, dy = ly - c, d = Math.sqrt(dx * dx + dy * dy);
-            fg = d < cell * 0.46 && (((d / (cell * 0.12)) | 0) % 2 === 0);
-          } else if (sh === 5) {
-            const dx = lx, dy = ly;
-            fg = dx * dx + dy * dy < (cell * (0.75 + g.p0 * 0.3)) * (cell * (0.75 + g.p0 * 0.3));
-          } else {
-            const dx = lx - cell * 0.72, dy = ly - cell * 0.3;
-            fg = dx * dx + dy * dy < (cell * g.p1) * (cell * g.p1);
-          }
-          const col = fg ? g.fg : g.bg;
-          const shade = 1 + 0.07 * (lx / cell - 0.5) + 0.05 * (ly / cell - 0.5);
-          out[o] = col[0] * shade; out[o + 1] = col[1] * shade; out[o + 2] = col[2] * shade; out[o + 3] = 255;
-        }
-      }
-      return;
-    }
-
-    if (style === 'qr') {
-      renderQrArt(out, W, H, params);
     }
   }
 

@@ -173,6 +173,47 @@
     }
   }
 
+  const NAIWA_FILES = ['naiwa/naiwa01.jpg', 'naiwa/naiwa02.jpg', 'naiwa/naiwa03.jpg'];
+  function loadNaiwaCover(done) {
+    const pick = NAIWA_FILES[Math.floor(Math.random() * NAIWA_FILES.length)];
+    const img = new Image();
+    img.onload = function () {
+      state.coverImg = img;
+      state.coverName = pick.split('/').pop();
+      updateCoverUI();
+      if (done) done(true);
+    };
+    img.onerror = function () {
+      state.coverImg = null;
+      state.coverName = '';
+      updateCoverUI();
+      if (done) done(false);
+    };
+    img.src = pick;
+  }
+
+  const EMOJIS = ['😀', '😂', '🥰', '😎', '🤔', '😭', '🥳', '😍', '🤩', '😴', '🤯', '😇',
+    '🐶', '🐱', '🐼', '🦊', '🐸', '🦄', '🐙', '🐳', '🦋', '🌻', '🌈', '🍉', '🍕', '🍩',
+    '⚽', '🎈', '🎉', '🚀', '⭐', '🔥', '💎', '🎯'];
+  function createEmojiCover() {
+    const emoji = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+    const size = 640;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    const bgs = ['#f7f9f9', '#fff3d6', '#e8f4ff', '#ffe9ef', '#eafaf1'];
+    ctx.fillStyle = bgs[Math.floor(Math.random() * bgs.length)];
+    ctx.fillRect(0, 0, size, size);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '440px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    ctx.fillText(emoji, size / 2, size / 2 + 22);
+    state.coverImg = c;
+    state.coverName = emoji;
+    updateCoverUI();
+  }
+
   function prepareCover(plan, img) {
     const c = document.createElement('canvas');
     c.width = plan.width;
@@ -240,6 +281,19 @@
     const key = els.createKey.value.trim();
     const style = state.style;
     const custom = style === 'custom';
+    const useCover = custom || style === 'naiwa' || style === 'emoji';
+    if (style === 'emoji' && !state.coverImg) createEmojiCover();
+    if (style === 'naiwa' && !state.coverImg) {
+      loadNaiwaCover(function (ok) {
+        if (!ok) {
+          els.artMeta.textContent = '表图加载失败';
+          setLoading(els.artWrap, false);
+          return;
+        }
+        if (state.style === 'naiwa') generateArtwork();
+      });
+      return;
+    }
     if (custom && !state.coverImg) {
       state.art = null;
       els.artCanvas.width = 0;
@@ -257,7 +311,7 @@
       let coverData = null;
       let plan = null;
       let prepared = null;
-      if (custom) {
+      if (useCover) {
         prepared = await ReversibleImage.preparePayload(state.createSrc, { key: key });
         const cw = state.coverImg.naturalWidth || state.coverImg.width;
         const ch = state.coverImg.naturalHeight || state.coverImg.height;
@@ -270,7 +324,7 @@
         coverData = prepareCover(plan, state.coverImg);
       }
       const res = await ReversibleImage.transform(state.createSrc, {
-        style: custom ? 'bauhaus' : style,
+        style: useCover ? 'bauhaus' : style,
         seed: state.createSeed,
         key: key,
         cover: coverData,
@@ -315,12 +369,33 @@
   els.styleSeg.addEventListener('click', function (e) {
     const btn = e.target.closest('button[data-style]');
     if (!btn) return;
+    const prev = state.style;
     state.style = btn.dataset.style;
     Array.prototype.forEach.call(els.styleSeg.querySelectorAll('button'), function (b) {
       b.classList.toggle('active', b === btn);
     });
+    if ((prev === 'naiwa' || prev === 'emoji') && state.style !== prev) {
+      state.coverImg = null;
+      state.coverName = '';
+    }
     updateCoverUI();
-    if (state.createSrc) generateArtwork();
+    if (state.style === 'naiwa') {
+      if (state.createSrc) setLoading(els.artWrap, true);
+      loadNaiwaCover(function (ok) {
+        if (state.style !== 'naiwa') return;
+        if (!ok) {
+          els.artMeta.textContent = '表图加载失败';
+          setLoading(els.artWrap, false);
+          return;
+        }
+        if (state.createSrc) generateArtwork();
+      });
+    } else if (state.style === 'emoji') {
+      createEmojiCover();
+      if (state.createSrc) generateArtwork();
+    } else if (state.createSrc) {
+      generateArtwork();
+    }
   });
 
   els.createKey.addEventListener('input', function () {
@@ -595,7 +670,7 @@
       if (q.get('demo') === 'create') {
         showView('create');
         const st = q.get('style');
-        if (st && (st === 'custom' || ReversibleImage.styles.some(function (s) { return s.key === st; }))) {
+        if (st && (st === 'custom' || st === 'bauhaus' || st === 'naiwa' || st === 'emoji')) {
           state.style = st;
           Array.prototype.forEach.call(els.styleSeg.querySelectorAll('button'), function (b) {
             b.classList.toggle('active', b.dataset.style === st);
