@@ -26,7 +26,6 @@
     srcMeta: $('srcMeta'),
     artMeta: $('artMeta'),
     createKey: $('createKey'),
-    createStatus: $('createStatus'),
     createAdvToggle: $('createAdvToggle'),
     createAdvBody: $('createAdvBody'),
     reselectCreate: $('reselectCreate'),
@@ -77,6 +76,17 @@
   function setStatus(el, text, kind) {
     el.textContent = text;
     el.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function setCanvasSizeText(canvas, metaEl, isValid) {
+    if (!canvas || !canvas.width || !canvas.height) {
+      metaEl.textContent = '—';
+      return;
+    }
+    metaEl.textContent = '计算中…';
+    canvas.toBlob(function (blob) {
+      if (!blob || (isValid && !isValid())) return;
+      metaEl.textContent = (blob.size / 1048576).toFixed(2) + ' MB';
+    }, 'image/png');
   }
   function setLoading(el, on) {
     if (!el) return;
@@ -218,7 +228,7 @@
       setCreateSource(img, '示例图 · ' + img.naturalWidth + ' × ' + img.naturalHeight);
     };
     img.onerror = function () {
-      setStatus(els.createStatus, '示例图加载失败', 'err');
+      els.artMeta.textContent = '示例图加载失败';
     };
     img.src = window.DOG_DATA_URL;
   }
@@ -238,15 +248,12 @@
       els.saveArtBtn.disabled = true;
       els.saveTip.classList.add('hidden');
       setLoading(els.artWrap, false);
-      setStatus(els.createStatus, '已选择自定义，请先选择表图', '');
       return;
     }
     els.saveArtBtn.disabled = true;
     els.saveTip.classList.add('hidden');
     setLoading(els.artWrap, true);
-    setStatus(els.createStatus, key ? '加密生成中…' : '生成中…', 'busy');
     try {
-      const t0 = performance.now();
       let coverData = null;
       let plan = null;
       let prepared = null;
@@ -281,27 +288,17 @@
       if (diff !== 0) throw new Error('可逆自检失败（差异 ' + diff + ' 像素）');
       state.art = res;
       imageDataToCanvas(els.artCanvas, res.imageData);
-      const m = res.meta;
-      if (m.cover) {
-        const fitText = plan && plan.fit === 'crop' ? '裁切适配' : '等比适配';
-        els.artMeta.textContent = m.outWidth + '×' + m.outHeight + ' · 外衣' + fitText + (m.encrypted ? ' · 已加密' : '');
-      } else {
-        els.artMeta.textContent = m.outWidth + '×' + m.outHeight + ' · ' + m.styleName + ' · ' + m.paletteName + (m.encrypted ? ' · 已加密' : '');
-      }
       els.saveArtBtn.disabled = false;
       els.saveTip.classList.remove('hidden');
       setLoading(els.artWrap, false);
-      const ms = performance.now() - t0;
-      const msTxt = ms < 10 ? ms.toFixed(1) + ' ms' : Math.round(ms) + ' ms';
-      setStatus(els.createStatus, (m.encrypted ? '已加密生成' : '已生成') + msTxt, 'ok');
+      setCanvasSizeText(els.artCanvas, els.artMeta, function () { return seq === state.createGenSeq; });
     } catch (err) {
       if (seq !== state.createGenSeq) return;
       state.art = null;
-      els.artMeta.textContent = '—';
+      els.artMeta.textContent = '生成失败';
       els.saveArtBtn.disabled = true;
       els.saveTip.classList.add('hidden');
       setLoading(els.artWrap, false);
-      setStatus(els.createStatus, '生成失败：' + (err && err.message ? err.message : err), 'err');
     }
   }
 
@@ -310,10 +307,7 @@
     e.target.value = '';
     if (!file) return;
     loadImageFile(file, function (img) {
-      if (!img) {
-        setStatus(els.createStatus, '图片读取失败', 'err');
-        return;
-      }
+      if (!img) return;
       setCreateSource(img, file.name + ' · ' + (img.naturalWidth || img.width) + ' × ' + (img.naturalHeight || img.height));
     });
   });
@@ -326,13 +320,7 @@
       b.classList.toggle('active', b === btn);
     });
     updateCoverUI();
-    if (state.createSrc) {
-      generateArtwork();
-    } else if (isCustomStyle()) {
-      setStatus(els.createStatus, '已选择自定义，请先选择表图', '');
-    } else {
-      setStatus(els.createStatus, '请选择图片');
-    }
+    if (state.createSrc) generateArtwork();
   });
 
   els.createKey.addEventListener('input', function () {
@@ -342,7 +330,6 @@
     els.saveArtBtn.disabled = true;
     els.saveTip.classList.add('hidden');
     if (!(isCustomStyle() && !state.coverImg)) setLoading(els.artWrap, true);
-    setStatus(els.createStatus, '密钥已更改，生成中…', 'busy');
     state.createTimer = setTimeout(generateArtwork, 350);
   });
 
@@ -371,7 +358,7 @@
     if (!file) return;
     loadImageFile(file, function (img) {
       if (!img) {
-        setStatus(els.createStatus, '外衣图片读取失败', 'err');
+        els.coverInfo.textContent = '图片读取失败';
         return;
       }
       state.coverImg = img;
@@ -436,12 +423,12 @@
       if (seq !== state.extractSeq) return;
       state.out = res;
       imageDataToCanvas(els.outCanvas, res.imageData);
-      els.outMeta.textContent = res.width + '×' + res.height + (res.encrypted ? ' · 已解密' : '');
       els.saveOutBtn.disabled = false;
       setLoading(els.outWrap, false);
+      setCanvasSizeText(els.outCanvas, els.outMeta, function () { return seq === state.extractSeq; });
       const ms = performance.now() - t0;
       const msTxt = ms < 10 ? ms.toFixed(1) + ' ms' : Math.round(ms) + ' ms';
-      setStatus(els.extractStatus, (res.encrypted ? '解密成功' : '提取成功') + ' · 逐像素无损 · ' + msTxt, 'ok');
+      setStatus(els.extractStatus, (res.encrypted ? '解密成功' : '提取成功'), 'ok');
     } catch (err) {
       if (seq !== state.extractSeq) return;
       state.out = null;
@@ -535,18 +522,69 @@
     if (e.key === 'Escape' && !els.lightbox.classList.contains('hidden')) closeLightbox();
   });
 
+  // ---------- reset on back ----------
+  function resetCreateState() {
+    clearTimeout(state.createTimer);
+    state.createGenSeq++;
+    state.createSrc = null;
+    state.createSeed = '';
+    state.art = null;
+    state.coverImg = null;
+    state.coverName = '';
+    els.srcInput.value = '';
+    els.coverInput.value = '';
+    els.createKey.value = '';
+    els.srcCard.classList.remove('has-image');
+    els.srcCanvas.width = 0;
+    els.srcCanvas.height = 0;
+    els.artCanvas.width = 0;
+    els.artCanvas.height = 0;
+    setLoading(els.artWrap, false);
+    els.srcMeta.textContent = '未选择图片';
+    els.artMeta.textContent = '—';
+    els.saveArtBtn.disabled = true;
+    els.saveTip.classList.add('hidden');
+    setAdvanced(els.createAdvToggle, els.createAdvBody, false);
+    updateCoverUI();
+  }
+  function resetExtractState() {
+    clearTimeout(state.extractTimer);
+    state.extractSeq++;
+    state.extractData = null;
+    state.extractInfo = null;
+    state.out = null;
+    els.artInput.value = '';
+    els.extractKey.value = '';
+    els.artInCard.classList.remove('has-image');
+    els.artInCanvas.width = 0;
+    els.artInCanvas.height = 0;
+    els.outCanvas.width = 0;
+    els.outCanvas.height = 0;
+    setLoading(els.outWrap, false);
+    els.artInMeta.textContent = '未选择文件';
+    els.outMeta.textContent = '—';
+    els.saveOutBtn.disabled = true;
+    setAdvanced(els.extractAdvToggle, els.extractAdvBody, false);
+    setStatus(els.extractStatus, '请点击左侧卡片选择表里图', '');
+  }
+
   // ---------- landing / navigation ----------
   els.chooseCreate.addEventListener('click', function () {
     showView('create');
     updateCoverUI();
-    if (!state.createSrc) setStatus(els.createStatus, '请点击左侧卡片选择里图', '');
   });
   els.chooseExtract.addEventListener('click', function () {
     showView('extract');
     if (!state.extractData) setStatus(els.extractStatus, '请点击左侧卡片选择表里图', '');
   });
-  els.backCreate.addEventListener('click', function () { showView('landing'); });
-  els.backExtract.addEventListener('click', function () { showView('landing'); });
+  els.backCreate.addEventListener('click', function () {
+    showView('landing');
+    resetCreateState();
+  });
+  els.backExtract.addEventListener('click', function () {
+    showView('landing');
+    resetExtractState();
+  });
 
   // optional demo hooks for automated visual testing: ?demo=create or ?demo=extract (not shown in UI)
   (async function init() {

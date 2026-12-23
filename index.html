@@ -231,7 +231,7 @@
   .btn.ghost:hover { background: rgba(231, 233, 234, 0.1); }
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
   .actions-bar {
-    position: fixed; left: 0; right: 0; bottom: 14px; z-index: 20;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
     display: flex; justify-content: center; align-items: stretch; gap: 10px;
     padding: 14px var(--pad) max(14px, env(safe-area-inset-bottom));
     background: linear-gradient(to top, rgba(0, 0, 0, 0.96) 55%, rgba(0, 0, 0, 0));
@@ -366,7 +366,7 @@
       <div class="compare-grid">
         <div class="img-card" id="srcCard">
           <div class="canvas-wrap">
-            <button class="upload-guide" id="uploadCreate" type="button"><span>选择图片</span></button>
+            <button class="upload-guide" id="uploadCreate" type="button"><span>选择里图</span></button>
             <canvas id="srcCanvas"></canvas>
           </div>
           <button class="btn small card-btn" id="reselectCreate" type="button">重选</button>
@@ -388,7 +388,6 @@
                placeholder="留空不加密">
       </div>
     </div>
-    <div class="status" id="createStatus">请点击左侧卡片选择里图</div>
 
     <div class="actions-bar">
       <div class="action-wrap">
