@@ -291,7 +291,7 @@
     const encrypted = !!(flags & 1);
     const header = { version: version, encrypted: encrypted, flags: flags, crc: crc >>> 0 };
     if (encrypted) {
-      if (OW < HEADER_FULL_GROUPS) throw new Error('加密画作尺寸不符合格式');
+      if (OW < HEADER_FULL_GROUPS) throw new Error('加密表里图尺寸不符合格式');
       const bytes54 = unpackBytesFromGroups(readHeaderGroups(d, OW, OH, HEADER_FULL_GROUPS));
       header.salt = bytes54.slice(10, 26);
       header.iv = bytes54.slice(26, 38);
@@ -344,7 +344,7 @@
       );
       return new Uint8Array(pt);
     } catch (e) {
-      throw new Error('密钥错误，或画作数据已损坏（AES-GCM 校验失败）');
+      throw new Error('密钥错误，或表里图数据已损坏（AES-GCM 校验失败）');
     }
   }
 
@@ -499,7 +499,7 @@
     const crc = ((first[6] << 24) >>> 0) | (first[7] << 16) | (first[8] << 8) | first[9];
     const W = (first[10] << 8) | first[11];
     const H = (first[12] << 8) | first[13];
-    if (!W || !H) throw new Error('画作头部损坏（尺寸无效）');
+    if (!W || !H) throw new Error('表里图头部损坏（尺寸无效）');
     const encrypted = !!(flags & 1);
     const header = {
       version: LEGACY_V3_VERSION,
@@ -511,7 +511,7 @@
       headerGroups: HEADER_GROUPS_PLAIN
     };
     if (encrypted) {
-      if (totalPixels < HEADER_GROUPS_ENC) throw new Error('加密画作尺寸不符合格式');
+      if (totalPixels < HEADER_GROUPS_ENC) throw new Error('加密表里图尺寸不符合格式');
       const bytes58 = unpackBytesFromGroups(readHeaderGroupsStart(d, HEADER_GROUPS_ENC));
       header.salt = bytes58.slice(14, 30);
       header.iv = bytes58.slice(30, 42);
@@ -519,7 +519,7 @@
       header.headerGroups = HEADER_GROUPS_ENC;
     }
     const need = header.headerGroups + W * H * 4;
-    if (totalPixels < need) throw new Error('画作尺寸不足以容纳原图数据');
+    if (totalPixels < need) throw new Error('表里图尺寸不足以容纳原图数据');
     return header;
   }
 
@@ -591,7 +591,7 @@
     const W = (b[10] << 8) | b[11];
     const H = (b[12] << 8) | b[13];
     const mapSeed = ((b[14] << 24) >>> 0) | (b[15] << 16) | (b[16] << 8) | b[17];
-    if (!W || !H) throw new Error('画作头部损坏（尺寸无效）');
+    if (!W || !H) throw new Error('表里图头部损坏（尺寸无效）');
     const encrypted = !!(flags & 1);
     const header = {
       version: b[4],
@@ -604,7 +604,7 @@
       headerGroups: encrypted ? V4_HEADER_GROUPS_ENC : V4_HEADER_GROUPS_PLAIN
     };
     if (encrypted) {
-      if (total < V4_HEADER_GROUPS_ENC) throw new Error('加密画作尺寸不符合格式');
+      if (total < V4_HEADER_GROUPS_ENC) throw new Error('加密表里图尺寸不符合格式');
       const posAll = pickHeaderPositions(OW, OH, V4_HEADER_GROUPS_ENC);
       const gAll = new Uint8Array(posAll.length);
       for (let i = 0; i < posAll.length; i++) gAll[i] = readGroup(d, posAll[i] * 4);
@@ -613,7 +613,7 @@
       header.iv = bAll.slice(34, 46);
       header.tag = bAll.slice(46, 62);
     }
-    if (total < header.headerGroups + W * H * 6) throw new Error('画作尺寸不足以容纳原图数据');
+    if (total < header.headerGroups + W * H * 6) throw new Error('表里图尺寸不足以容纳原图数据');
     return header;
   }
 
@@ -755,7 +755,7 @@
 
   async function inflateUnfilter(bytes, W, H) {
     if (typeof DecompressionStream === 'undefined' || typeof Response === 'undefined' || typeof Blob === 'undefined') {
-      throw new Error('当前环境不支持解压画作数据');
+      throw new Error('当前环境不支持解压表里图数据');
     }
     let arr;
     try {
@@ -763,10 +763,10 @@
       const stream = new Blob([bytes]).stream().pipeThrough(ds);
       arr = await new Response(stream).arrayBuffer();
     } catch (e) {
-      throw new Error('画作压缩数据损坏');
+      throw new Error('表里图压缩数据损坏');
     }
     const filtered = new Uint8Array(arr);
-    if (filtered.length !== W * H * 3) throw new Error('画作压缩数据长度异常');
+    if (filtered.length !== W * H * 3) throw new Error('表里图压缩数据长度异常');
     return unfilterPayload(filtered, W, H);
   }
 
@@ -804,8 +804,8 @@
     const W = (first[10] << 8) | first[11];
     const H = (first[12] << 8) | first[13];
     const payloadLen = ((first[14] << 24) >>> 0) | (first[15] << 16) | (first[16] << 8) | first[17];
-    if (!W || !H || !payloadLen) throw new Error('画作头部损坏');
-    if (payloadLen > W * H * 3) throw new Error('画作数据长度异常');
+    if (!W || !H || !payloadLen) throw new Error('表里图头部损坏');
+    if (payloadLen > W * H * 3) throw new Error('表里图数据长度异常');
     const encrypted = !!(flags & 1);
     const compressed = !!(flags & 2);
     const header = {
@@ -820,14 +820,14 @@
       headerGroups: encrypted ? V6_HEADER_GROUPS_ENC : V6_HEADER_GROUPS_PLAIN
     };
     if (encrypted) {
-      if (totalPixels < V6_HEADER_GROUPS_ENC) throw new Error('加密画作尺寸不符合格式');
+      if (totalPixels < V6_HEADER_GROUPS_ENC) throw new Error('加密表里图尺寸不符合格式');
       const bytes62 = unpackBytesFromGroups9(readHeaderGroupsStart9(d, V6_HEADER_GROUPS_ENC));
       header.salt = bytes62.slice(18, 34);
       header.iv = bytes62.slice(34, 46);
       header.tag = bytes62.slice(46, 62);
     }
     const need = header.headerGroups + Math.ceil(header.payloadLen * 8 / 9);
-    if (totalPixels < need) throw new Error('画作尺寸不足以容纳原图数据');
+    if (totalPixels < need) throw new Error('表里图尺寸不足以容纳原图数据');
     return header;
   }
 
@@ -1029,7 +1029,7 @@
     if (header.encrypted) {
       const passphrase = typeof opts.key === 'string' ? opts.key : '';
       if (!passphrase) {
-        const err = new Error('此画作已加密，请输入密钥');
+        const err = new Error('此表里图已加密，请输入密钥');
         err.code = 'KEY_REQUIRED';
         throw err;
       }
@@ -1086,7 +1086,7 @@
       if (header.encrypted) {
         const passphrase = typeof opts.key === 'string' ? opts.key : '';
         if (!passphrase) {
-          const err = new Error('此画作已加密，请输入密钥');
+          const err = new Error('此表里图已加密，请输入密钥');
           err.code = 'KEY_REQUIRED';
           throw err;
         }
@@ -1145,7 +1145,7 @@
       if (header6.encrypted) {
         const passphrase = typeof opts.key === 'string' ? opts.key : '';
         if (!passphrase) {
-          const err = new Error('此画作已加密，请输入密钥');
+          const err = new Error('此表里图已加密，请输入密钥');
           err.code = 'KEY_REQUIRED';
           throw err;
         }
@@ -1157,7 +1157,7 @@
       } else {
         payload = inner;
       }
-      if (payload.length !== W * H * 3) throw new Error('画作数据长度异常');
+      if (payload.length !== W * H * 3) throw new Error('表里图数据长度异常');
       const crc = crc32(payload);
       if (crc !== header6.crc) {
         throw new Error(header6.encrypted ? '解密后校验失败（数据可能已被修改）' : 'CRC 校验失败（图像可能被有损压缩、缩放或修改过）');
@@ -1205,12 +1205,12 @@
         body[perm[pairJ]] = val;
         pairJ++;
       }
-      if (pairJ !== P) throw new Error('画作尺寸不足以还原完整数据');
+      if (pairJ !== P) throw new Error('表里图尺寸不足以还原完整数据');
       let payload;
       if (header.encrypted) {
         const passphrase = typeof opts.key === 'string' ? opts.key : '';
         if (!passphrase) {
-          const err = new Error('此画作已加密，请输入密钥');
+          const err = new Error('此表里图已加密，请输入密钥');
           err.code = 'KEY_REQUIRED';
           throw err;
         }

@@ -471,7 +471,7 @@
     state.extractInfo = info;
     if (info.encrypted) {
       setAdvanced(els.extractAdvToggle, els.extractAdvBody, true);
-      setStatus(els.extractStatus, '该画作已加密，请输入解密密钥', 'err');
+      setStatus(els.extractStatus, '该表里图已加密，请输入解密密钥', 'err');
       return;
     }
     runExtract();
@@ -486,7 +486,7 @@
       els.saveOutBtn.disabled = true;
       setLoading(els.outWrap, false);
       setAdvanced(els.extractAdvToggle, els.extractAdvBody, true);
-      setStatus(els.extractStatus, '该画作已加密，请输入解密密钥', 'err');
+      setStatus(els.extractStatus, '该表里图已加密，请输入解密密钥', 'err');
       return;
     }
     els.saveOutBtn.disabled = true;
@@ -544,7 +544,7 @@
     if (state.extractInfo && state.extractInfo.encrypted && !key) {
       setAdvanced(els.extractAdvToggle, els.extractAdvBody, true);
       setLoading(els.outWrap, false);
-      setStatus(els.extractStatus, '该画作已加密，请输入解密密钥', 'err');
+      setStatus(els.extractStatus, '该表里图已加密，请输入解密密钥', 'err');
       return;
     }
     setLoading(els.outWrap, true);
