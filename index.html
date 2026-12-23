@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>Pic2Txt · 可逆抽象画</title>
+<link rel="icon" href="favicon.ico">
+<title>表里图</title>
 <style>
   :root {
     --bg: #000000;
@@ -74,7 +75,14 @@
     padding: clamp(18px, 4vw, 28px) clamp(14px, 3vw, 22px);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 6px; min-height: 168px;
+    position: relative; overflow: hidden;
     transition: background 0.15s, border-color 0.15s, transform 0.15s;
+  }
+  .choice-btn > *:not(.choice-bg-icon) { position: relative; z-index: 1; }
+  .choice-bg-icon {
+    position: absolute; bottom: -50px; right: -50px; z-index: 0;
+    width: 244px; height: 244px; object-fit: contain;
+    opacity: 0.2; filter: blur(24px); pointer-events: none; user-select: none;
   }
   .choice-btn:active { transform: scale(0.985); background: #1c1f23; }
   @media (hover: hover) {
@@ -208,7 +216,7 @@
   .adv-body { margin-top: 12px; }
   .btn {
     appearance: none; cursor: pointer; font: inherit; min-height: 44px;
-    background: transparent; color: var(--text); font-weight: 700;
+    background: transparent; color: var(--text); 
     border: 1px solid #536471; border-radius: 9999px;
     padding: 10px 18px; transition: background 0.15s, border-color 0.15s;
     white-space: nowrap; display: inline-flex; align-items: center; justify-content: center;
@@ -231,12 +239,20 @@
   }
   .actions-bar .btn { pointer-events: auto; width: 100%; max-width: 1020px; }
   .actions-bar .btn.primary { max-width: 1020px; }
+  .action-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: 100%; max-width: 1020px;
+  }
+  .save-tip {
+    font-size: 12px; line-height: 1.4; text-align: center;
+    color: var(--accent); pointer-events: none;
+  }
   .cover-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .cover-text { min-width: 0; flex: 1 1 180px; }
   .cover-text .field-label { margin-bottom: 2px; }
   .cover-info { font-size: 12.5px; color: var(--text-dim); line-height: 1.5; word-break: break-word; }
   .cover-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .btn.small { min-height: 38px; padding: 8px 14px; font-size: 13px; }
+  .btn.small { min-height: 36px; padding: 8px 14px; font-size: 13px; }
 
   /* ---------- lightbox ---------- */
   .lightbox {
@@ -296,6 +312,7 @@
     </div> -->
     <div class="choice-grid">
       <button class="choice-btn" id="chooseCreate" type="button">
+        <img class="choice-bg-icon" src="icon1.png" alt="">
         <span class="choice-icon"><img src="icon1.png" alt=""></span>
         <span class="choice-text">
           <span class="choice-title">制作</span>
@@ -303,6 +320,7 @@
         </span>
       </button>
       <button class="choice-btn" id="chooseExtract" type="button">
+        <img class="choice-bg-icon" src="icon2.png" alt="">
         <span class="choice-icon"><img src="icon2.png" alt=""></span>
         <span class="choice-text">
           <span class="choice-title">还原</span>
@@ -323,8 +341,8 @@
     <div class="panel">
       <div class="field-label" id="styleLabel">表图</div>
       <div class="style-seg" id="styleSeg">
-        <button data-style="bauhaus" type="button" class="active">包豪斯</button>
-        <button data-style="custom" type="button">自定义</button>
+        <button data-style="custom" type="button" class="active">自定义</button>
+        <button data-style="bauhaus" type="button">包豪斯</button>
         <button data-style="marble" type="button">流体</button>
         <button data-style="qr" type="button">二维码</button>
       </div>
@@ -373,7 +391,10 @@
     <div class="status" id="createStatus">请点击左侧卡片选择里图</div>
 
     <div class="actions-bar">
-      <button class="btn primary" id="saveArtBtn" type="button" disabled>保存</button>
+      <div class="action-wrap">
+        <div class="save-tip hidden" id="saveTip">务必以原图形式发送，否则可能无法被还原</div>
+        <button class="btn primary" id="saveArtBtn" type="button" disabled>保存</button>
+      </div>
     </div>
   </section>
 

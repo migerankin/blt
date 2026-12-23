@@ -31,6 +31,7 @@
     createAdvBody: $('createAdvBody'),
     reselectCreate: $('reselectCreate'),
     saveArtBtn: $('saveArtBtn'),
+    saveTip: $('saveTip'),
     artInCard: $('artInCard'),
     uploadExtract: $('uploadExtract'),
     artInCanvas: $('artInCanvas'),
@@ -55,7 +56,7 @@
     createGenSeq: 0,
     createTimer: 0,
     art: null,
-    style: 'bauhaus',
+    style: 'custom',
     coverImg: null,
     coverName: '',
     extractData: null,
@@ -235,11 +236,13 @@
       els.artCanvas.height = 0;
       els.artMeta.textContent = '—';
       els.saveArtBtn.disabled = true;
+      els.saveTip.classList.add('hidden');
       setLoading(els.artWrap, false);
       setStatus(els.createStatus, '已选择自定义，请先选择表图', '');
       return;
     }
     els.saveArtBtn.disabled = true;
+    els.saveTip.classList.add('hidden');
     setLoading(els.artWrap, true);
     setStatus(els.createStatus, key ? '加密生成中…' : '生成中…', 'busy');
     try {
@@ -286,6 +289,7 @@
         els.artMeta.textContent = m.outWidth + '×' + m.outHeight + ' · ' + m.styleName + ' · ' + m.paletteName + (m.encrypted ? ' · 已加密' : '');
       }
       els.saveArtBtn.disabled = false;
+      els.saveTip.classList.remove('hidden');
       setLoading(els.artWrap, false);
       const ms = performance.now() - t0;
       const msTxt = ms < 10 ? ms.toFixed(1) + ' ms' : Math.round(ms) + ' ms';
@@ -295,6 +299,7 @@
       state.art = null;
       els.artMeta.textContent = '—';
       els.saveArtBtn.disabled = true;
+      els.saveTip.classList.add('hidden');
       setLoading(els.artWrap, false);
       setStatus(els.createStatus, '生成失败：' + (err && err.message ? err.message : err), 'err');
     }
@@ -335,6 +340,7 @@
     clearTimeout(state.createTimer);
     state.createGenSeq++;
     els.saveArtBtn.disabled = true;
+    els.saveTip.classList.add('hidden');
     if (!(isCustomStyle() && !state.coverImg)) setLoading(els.artWrap, true);
     setStatus(els.createStatus, '密钥已更改，生成中…', 'busy');
     state.createTimer = setTimeout(generateArtwork, 350);
@@ -532,6 +538,7 @@
   // ---------- landing / navigation ----------
   els.chooseCreate.addEventListener('click', function () {
     showView('create');
+    updateCoverUI();
     if (!state.createSrc) setStatus(els.createStatus, '请点击左侧卡片选择里图', '');
   });
   els.chooseExtract.addEventListener('click', function () {
@@ -544,6 +551,7 @@
   // optional demo hooks for automated visual testing: ?demo=create or ?demo=extract (not shown in UI)
   (async function init() {
     showView('landing');
+    updateCoverUI();
     try {
       const q = new URLSearchParams(window.location.search);
       if (q.get('demo') === 'create') {
