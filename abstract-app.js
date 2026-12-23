@@ -93,7 +93,7 @@
     if (!el) return;
     el.classList.toggle('loading', !!on);
   }
-  const MIN_LOADING_MS = 1000;
+  const MIN_LOADING_MS = 2000;
   const loadingSince = { create: 0, extract: 0 };
   function startLoading(wrap, key) {
     loadingSince[key] = performance.now();
