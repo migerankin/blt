@@ -258,7 +258,7 @@
     els.srcCard.classList.add('has-image');
     imageDataToCanvas(els.srcCanvas, state.createSrc);
     els.srcMeta.textContent = metaText + (scale < 1 ? ' · 缩放至 ' + sw + '×' + sh : '');
-    els.artMeta.textContent = '生成中…';
+    els.artMeta.textContent = '制作中…';
     els.saveArtBtn.disabled = true;
     generateArtwork();
   }
@@ -349,7 +349,7 @@
     } catch (err) {
       if (seq !== state.createGenSeq) return;
       state.art = null;
-      els.artMeta.textContent = '生成失败';
+      els.artMeta.textContent = '制作失败';
       els.saveArtBtn.disabled = true;
       els.saveTip.classList.add('hidden');
       setLoading(els.artWrap, false);
@@ -725,7 +725,7 @@
               runExtract();
             }
           } catch (e) {
-            setStatus(els.extractStatus, '演示生成失败：' + (e && e.message ? e.message : e), 'err');
+            setStatus(els.extractStatus, '演示制作失败：' + (e && e.message ? e.message : e), 'err');
           }
         };
         img.src = window.DOG_DATA_URL;

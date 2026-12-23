@@ -277,7 +277,7 @@
     // read 12 groups first: 72 bits = 9 bytes, enough for legacy v1 header and version byte
     const bytes9 = unpackBytesFromGroups(readHeaderGroups(d, OW, OH, 12));
     const magic = ((bytes9[0] << 24) >>> 0) | (bytes9[1] << 16) | (bytes9[2] << 8) | bytes9[3];
-    if ((magic >>> 0) !== MAGIC) throw new Error('未找到可逆抽象画标记（可能不是本算法生成，或已被压缩/缩放损坏）');
+    if ((magic >>> 0) !== MAGIC) throw new Error('未找到可逆抽象画标记（可能不是本算法制作，或已被压缩/缩放损坏）');
     const version = bytes9[4];
     if (version === 1) {
       const crc = ((bytes9[5] << 24) >>> 0) | (bytes9[6] << 16) | (bytes9[7] << 8) | bytes9[8];
