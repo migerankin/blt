@@ -149,13 +149,13 @@
       var(--wrap-bg);
     overflow: hidden;
   }
-  .img-card canvas { display: block; max-width: 100%; max-height: 430px; width: auto; height: auto; border-radius: 6px; cursor: zoom-in; }
+  .img-card canvas { display: block; max-width: 100%; max-height: 340px; width: auto; height: auto; border-radius: 6px; cursor: zoom-in; }
   .img-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--text-dim); min-width: 0; padding: 0 4px; }
   .img-meta b { color: var(--text); font-weight: 600; flex: none; }
   .img-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
   .img-card .btn.card-btn {
-    position: absolute; top: 10px; left: 10px; z-index: 3;
-    min-height: 34px; padding: 6px 12px; font-size: 12px;
+    position: absolute; top: 14px; left: 14px; z-index: 3;
+    min-height: 30px; padding: 6px 12px; font-size: 12px;
     background: rgba(0, 0, 0, 0.62); border-color: rgba(231, 233, 234, 0.35); color: #fff;
     -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   }
@@ -177,7 +177,7 @@
   }
   .canvas-wrap.loading::after {
     content: ""; position: absolute; top: 50%; left: 50%;
-    width: 28px; height: 28px; margin: -14px 0 0 -14px; z-index: 2;
+    width: 28px; height: 28px; margin: -14px 0 0 -16px; z-index: 2;
     border: 3px solid rgba(231, 233, 234, 0.25); border-top-color: var(--accent);
     border-radius: 50%; animation: spin 0.8s linear infinite;
   }
@@ -308,7 +308,7 @@
     .canvas-wrap { min-height: 120px; border-radius: 8px; }
     .img-card canvas { max-height: 44vw; }
     .img-meta { margin-top: 6px; font-size: 11px; gap: 4px; }
-    .img-card .btn.card-btn { top: 6px; left: 6px; min-height: 26px; padding: 4px 10px; font-size: 11px; }
+    .img-card .btn.card-btn { top: 8px; left: 8px; min-height: 26px; padding: 4px 10px; font-size: 11px; }
     .style-seg button { padding: 10px 2px; font-size: 12px; }
     .cover-actions { flex: 1 1 100%; width: 100%; min-width: 0; }
     .cover-actions #coverBtn { flex: 1 1 auto; }
