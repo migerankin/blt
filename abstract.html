@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Pic2Txt · 可逆抽象画</title>
+<style>
+  :root {
+    --bg: #0c0d11;
+    --panel: #161922;
+    --panel-2: #1c202b;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --text: #eef1f7;
+    --text-dim: #9aa3b5;
+    --text-faint: #6b7488;
+    --accent: #ffb648;
+    --accent-2: #ff7a59;
+    --accent-ink: #201400;
+    --ok: #5bd6a2;
+    --err: #ff6b7a;
+    --radius: 16px;
+    --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    --pad: clamp(14px, 4vw, 24px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background:
+      radial-gradient(900px 500px at 12% -8%, rgba(255, 182, 72, 0.12), transparent 60%),
+      radial-gradient(800px 460px at 92% 4%, rgba(110, 168, 255, 0.12), transparent 62%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; }
+  .app {
+    max-width: 1020px;
+    margin: 0 auto;
+    padding: max(var(--pad), env(safe-area-inset-top)) var(--pad) max(var(--pad), env(safe-area-inset-bottom));
+  }
+  .hidden { display: none !important; }
+  .hidden-input {
+    position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden;
+    pointer-events: none; border: 0; padding: 0;
+  }
+
+  /* ---------- landing ---------- */
+  .landing {
+    min-height: calc(100vh - var(--pad) * 2);
+    min-height: calc(100dvh - var(--pad) * 2);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: clamp(22px, 5vw, 38px);
+  }
+  .landing-brand { display: flex; flex-direction: column; align-items: center; }
+  .landing-mark {
+    width: 62px; height: 62px; border-radius: 18px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--accent-ink); font-weight: 800; font-size: 17px;
+    letter-spacing: 0.5px; box-shadow: 0 10px 28px rgba(255, 150, 60, 0.28);
+    margin-bottom: 14px;
+  }
+  .landing h1 { margin: 0; font-size: clamp(22px, 5vw, 30px); letter-spacing: 0.5px; }
+  .landing-sub { margin: 8px 0 0; color: var(--text-dim); font-size: clamp(12.5px, 3vw, 14px); max-width: 420px; }
+  .choice-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(12px, 3vw, 20px); width: 100%; max-width: 620px;
+  }
+  .choice-btn {
+    appearance: none; cursor: pointer; color: var(--text);
+    background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.01)), var(--panel);
+    border: 1px solid var(--line-strong); border-radius: 20px;
+    padding: clamp(18px, 4vw, 28px) clamp(14px, 3vw, 22px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; min-height: 168px; box-shadow: var(--shadow);
+    transition: transform 0.16s, border-color 0.16s, background 0.16s;
+  }
+  .choice-btn:active { transform: scale(0.985); }
+  @media (hover: hover) {
+    .choice-btn:hover { border-color: rgba(255, 182, 72, 0.45); background: linear-gradient(180deg, rgba(255,182,72,0.10), rgba(255,255,255,0.015)), var(--panel); }
+  }
+  .choice-icon {
+    width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
+    background: rgba(255, 182, 72, 0.14); color: var(--accent); font-size: 20px;
+  }
+  .choice-title { font-size: clamp(17px, 4vw, 20px); font-weight: 700; margin-top: 4px; }
+  .choice-text { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .choice-desc { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
+  .landing-note { margin: 0; color: var(--text-faint); font-size: 12px; }
+
+  /* ---------- workspace ---------- */
+  .workspace { display: flex; flex-direction: column; gap: 12px; }
+  .ws-head { display: flex; align-items: center; gap: 12px; padding: 2px 0; }
+  .back-btn {
+    appearance: none; cursor: pointer; color: var(--text-dim);
+    background: rgba(255,255,255,0.04); border: 1px solid var(--line);
+    border-radius: 11px; padding: 9px 13px; min-height: 42px;
+    display: inline-flex; align-items: center; gap: 5px;
+    transition: 0.15s; white-space: nowrap;
+  }
+  .back-btn:hover { color: var(--text); border-color: var(--line-strong); }
+  .ws-head h2 { margin: 0; font-size: clamp(16px, 4vw, 19px); font-weight: 700; }
+  .panel {
+    background: linear-gradient(180deg, rgba(255,255,255,0.022), rgba(255,255,255,0)), var(--panel);
+    border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: clamp(12px, 3vw, 16px);
+  }
+  .field-label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 8px; letter-spacing: 0.3px; }
+  .style-seg {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px; padding: 5px; border-radius: 14px;
+    background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line);
+  }
+  .style-seg button {
+    appearance: none; border: none; background: transparent; color: var(--text-dim);
+    border-radius: 10px; padding: 11px 6px; min-height: 44px; cursor: pointer;
+    transition: background 0.16s, color 0.16s; line-height: 1.25; font-size: 12.5px; white-space: nowrap;
+  }
+  .style-seg button.active {
+    background: linear-gradient(180deg, rgba(255,182,72,0.22), rgba(255,122,89,0.14));
+    color: var(--accent); font-weight: 650;
+    box-shadow: inset 0 0 0 1px rgba(255,182,72,0.35);
+  }
+  .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .img-card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 13px; padding: 10px; min-width: 0; }
+  .canvas-wrap {
+    display: grid; place-items: center; min-height: 220px; border-radius: 9px;
+    background:
+      linear-gradient(45deg, rgba(255,255,255,0.035) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.035) 75%) 0 0 / 18px 18px,
+      linear-gradient(45deg, rgba(255,255,255,0.035) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.035) 75%) 9px 9px / 18px 18px,
+      rgba(0,0,0,0.22);
+    overflow: hidden;
+  }
+  .img-card canvas { display: block; max-width: 100%; max-height: 430px; width: auto; height: auto; border-radius: 6px; }
+  .img-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 11.5px; color: var(--text-dim); min-width: 0; }
+  .img-meta b { color: var(--text); font-weight: 600; flex: none; }
+  .img-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+  .key-input {
+    width: 100%; height: 50px; padding: 0 14px;
+    background: rgba(0, 0, 0, 0.28); border: 1px solid var(--line-strong);
+    border-radius: 13px; color: var(--text); outline: none;
+    font-size: 16px; letter-spacing: 0.3px;
+  }
+  .key-input:focus { border-color: rgba(255, 182, 72, 0.55); box-shadow: 0 0 0 3px rgba(255, 182, 72, 0.1); }
+  .key-input::placeholder { color: var(--text-faint); font-size: 13.5px; letter-spacing: 0; }
+  .status {
+    margin-top: 9px; font-size: 12.5px; color: var(--text-dim);
+    display: flex; align-items: center; gap: 7px; line-height: 1.5; word-break: break-word;
+  }
+  .status::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); flex: none;
+  }
+  .status.ok { color: var(--ok); }
+  .status.ok::before { background: var(--ok); }
+  .status.err { color: var(--err); }
+  .status.err::before { background: var(--err); }
+  .status.busy { color: var(--accent); }
+  .status.busy::before { background: var(--accent); }
+  .btn {
+    appearance: none; cursor: pointer; font: inherit; min-height: 48px;
+    background: rgba(255,255,255,0.045); color: var(--text);
+    border: 1px solid var(--line-strong); border-radius: 13px;
+    padding: 10px 16px; transition: all 0.15s; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .btn:hover { background: rgba(255,255,255,0.08); }
+  .btn.primary {
+    border-color: transparent; color: var(--accent-ink); font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), #ffc86b);
+    box-shadow: 0 6px 18px rgba(255, 170, 60, 0.22);
+  }
+  .btn.ghost { background: transparent; color: var(--text-dim); border-color: var(--line); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
+  .actions-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+  .actions-bar .btn { flex: 1 1 140px; }
+  .actions-bar .btn.primary { flex: 1.5 1 180px; }
+  .cover-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .cover-text { min-width: 0; flex: 1 1 180px; }
+  .cover-text .field-label { margin-bottom: 2px; }
+  .cover-info { font-size: 12px; color: var(--text-dim); line-height: 1.5; word-break: break-word; }
+  .cover-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn.small { min-height: 40px; padding: 8px 13px; font-size: 12.5px; border-radius: 11px; }
+  .has-cover .style-seg { opacity: 0.4; pointer-events: none; }
+
+  /* ---------- mobile ---------- */
+  @media (max-width: 720px) {
+    .choice-grid { grid-template-columns: 1fr; max-width: 420px; gap: 12px; }
+    .choice-btn {
+      flex-direction: row; justify-content: flex-start; text-align: left;
+      min-height: 92px; padding: 16px 18px; gap: 14px; border-radius: 18px;
+    }
+    .choice-icon { flex: none; width: 46px; height: 46px; font-size: 22px; }
+    .choice-text { align-items: flex-start; gap: 2px; }
+    .choice-title { margin-top: 0; font-size: 17px; }
+    .compare-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .img-card { padding: 6px; border-radius: 11px; }
+    .canvas-wrap { min-height: 120px; border-radius: 7px; }
+    .img-card canvas { max-height: 44vw; }
+    .img-meta { margin-top: 6px; font-size: 10.5px; gap: 4px; }
+    .style-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cover-actions { width: 100%; }
+    .cover-actions .btn { flex: 1 1 120px; }
+    .actions-bar .btn { flex: 1 1 120px; min-height: 46px; padding: 9px 10px; font-size: 13.5px; }
+    .actions-bar .btn.ghost { flex: 0.85 1 110px; }
+  }
+  @media (max-width: 380px) {
+    .actions-bar .btn { flex: 1 1 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <input id="srcInput" class="hidden-input" type="file" accept="image/*">
+  <input id="artInput" class="hidden-input" type="file" accept="image/png,image/*">
+
+  <!-- Landing: choose one of two actions -->
+  <section id="landingView" class="landing">
+    <!-- <div class="landing-brand">
+      <div class="landing-mark">抽⇄实</div>
+      <h1>可逆抽象画</h1>
+      <p class="landing-sub">把图片变成抽象画，或从抽象画还原原图 · 支持密钥加密</p>
+    </div> -->
+    <div class="choice-grid">
+      <button class="choice-btn" id="chooseCreate" type="button">
+        <span class="choice-icon">✦</span>
+        <span class="choice-text">
+          <span class="choice-title">创作画作</span>
+          <span class="choice-desc">选择一张图片，生成抽象画</span>
+        </span>
+      </button>
+      <button class="choice-btn" id="chooseExtract" type="button">
+        <span class="choice-icon">↩</span>
+        <span class="choice-text">
+          <span class="choice-title">还原画作</span>
+          <span class="choice-desc">选择抽象画 PNG，还原原图</span>
+        </span>
+      </button>
+    </div>
+    <p class="landing-note">本地处理，图片不会上传</p>
+  </section>
+
+  <!-- Create workspace -->
+  <section id="createView" class="workspace hidden">
+    <div class="ws-head">
+      <button class="back-btn" id="backCreate" type="button">返回</button>
+      <h2>创作画作</h2>
+    </div>
+
+    <div class="panel">
+      <div class="field-label" id="styleLabel">抽象画风格</div>
+      <div class="style-seg" id="styleSeg">
+        <button data-style="marble" type="button">流体</button>
+        <button data-style="nebula" type="button">光斑</button>
+        <button data-style="bauhaus" type="button" class="active">包豪斯</button>
+        <button data-style="qr" type="button">二维码</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="cover-row">
+        <div class="cover-text">
+          <div class="field-label">外衣图（可选上传）</div>
+          <div class="cover-info" id="coverInfo">不上传则使用程序生成的抽象画</div>
+        </div>
+        <div class="cover-actions">
+          <input id="coverInput" class="hidden-input" type="file" accept="image/*">
+          <button class="btn small" id="coverBtn" type="button">上传外衣</button>
+          <button class="btn ghost small" id="clearCoverBtn" type="button" hidden>移除</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="compare-grid">
+        <div class="img-card">
+          <div class="canvas-wrap"><canvas id="srcCanvas"></canvas></div>
+          <div class="img-meta"><b>原图</b><span id="srcMeta">未选择图片</span></div>
+        </div>
+        <div class="img-card">
+          <div class="canvas-wrap"><canvas id="artCanvas"></canvas></div>
+          <div class="img-meta"><b>预览图</b><span id="artMeta">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <label class="field-label" for="createKey">加密密钥（可选）</label>
+      <input id="createKey" class="key-input" type="password" autocomplete="new-password"
+             autocapitalize="off" autocorrect="off" spellcheck="false"
+             placeholder="留空不加密">
+      <div class="status" id="createStatus">请选择图片</div>
+    </div>
+
+    <div class="actions-bar">
+      <button class="btn ghost" id="reselectCreate" type="button">重新选图</button>
+      <button class="btn primary" id="saveArtBtn" type="button" disabled>保存</button>
+    </div>
+  </section>
+
+  <!-- Extract workspace -->
+  <section id="extractView" class="workspace hidden">
+    <div class="ws-head">
+      <button class="back-btn" id="backExtract" type="button">返回</button>
+      <h2>还原画作</h2>
+    </div>
+
+    <div class="panel">
+      <div class="compare-grid">
+        <div class="img-card">
+          <div class="canvas-wrap"><canvas id="artInCanvas"></canvas></div>
+          <div class="img-meta"><b>抽象画</b><span id="artInMeta">未选择文件</span></div>
+        </div>
+        <div class="img-card">
+          <div class="canvas-wrap"><canvas id="outCanvas"></canvas></div>
+          <div class="img-meta"><b>还原原图</b><span id="outMeta">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <label class="field-label" for="extractKey">解密密钥</label>
+      <input id="extractKey" class="key-input" type="password" autocomplete="off"
+             autocapitalize="off" autocorrect="off" spellcheck="false"
+             placeholder="画作已加密时填写；未加密可留空">
+      <div class="status" id="extractStatus">请选择抽象画 PNG</div>
+    </div>
+
+    <div class="actions-bar">
+      <button class="btn ghost" id="reselectExtract" type="button">重新选择</button>
+      <button class="btn" id="extractBtn" type="button" disabled>提取原图</button>
+      <button class="btn primary" id="saveOutBtn" type="button" disabled>保存原图 PNG</button>
+    </div>
+  </section>
+
+</div>
+
+<script src="../dog-data.js"></script>
+<script src="abstract.js"></script>
+<script src="abstract-app.js"></script>
+</body>
+</html>

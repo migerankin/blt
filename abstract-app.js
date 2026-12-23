@@ -1,0 +1,523 @@
+/* Reversible abstract image UI: landing choice -> create / extract, optional AES-GCM encryption */
+(function () {
+  'use strict';
+  const $ = function (id) { return document.getElementById(id); };
+  const els = {
+    landingView: $('landingView'),
+    createView: $('createView'),
+    extractView: $('extractView'),
+    srcInput: $('srcInput'),
+    artInput: $('artInput'),
+    chooseCreate: $('chooseCreate'),
+    chooseExtract: $('chooseExtract'),
+    backCreate: $('backCreate'),
+    backExtract: $('backExtract'),
+    styleSeg: $('styleSeg'),
+    styleLabel: $('styleLabel'),
+    coverInput: $('coverInput'),
+    coverBtn: $('coverBtn'),
+    clearCoverBtn: $('clearCoverBtn'),
+    coverInfo: $('coverInfo'),
+    srcCanvas: $('srcCanvas'),
+    artCanvas: $('artCanvas'),
+    srcMeta: $('srcMeta'),
+    artMeta: $('artMeta'),
+    createKey: $('createKey'),
+    createStatus: $('createStatus'),
+    reselectCreate: $('reselectCreate'),
+    saveArtBtn: $('saveArtBtn'),
+    artInCanvas: $('artInCanvas'),
+    outCanvas: $('outCanvas'),
+    artInMeta: $('artInMeta'),
+    outMeta: $('outMeta'),
+    extractKey: $('extractKey'),
+    extractStatus: $('extractStatus'),
+    reselectExtract: $('reselectExtract'),
+    extractBtn: $('extractBtn'),
+    saveOutBtn: $('saveOutBtn')
+  };
+  const MAX_SRC_SIDE = 800;
+  const state = {
+    view: 'landing',
+    createSrc: null,
+    createSeed: '',
+    createGenSeq: 0,
+    createTimer: 0,
+    art: null,
+    style: 'bauhaus',
+    coverImg: null,
+    coverName: '',
+    extractData: null,
+    extractInfo: null,
+    extractSeq: 0,
+    extractTimer: 0,
+    out: null
+  };
+
+  function randomSeed() {
+    if (window.crypto && crypto.getRandomValues) {
+      const a = new Uint8Array(4);
+      crypto.getRandomValues(a);
+      return Array.from(a, function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    }
+    return Math.floor(Math.random() * 0xFFFFFFFF).toString(16);
+  }
+  function setStatus(el, text, kind) {
+    el.textContent = text;
+    el.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function imageDataToCanvas(canvas, img) {
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const copy = new Uint8ClampedArray(img.data.length);
+    copy.set(img.data);
+    canvas.getContext('2d').putImageData(new ImageData(copy, img.width, img.height), 0, 0);
+  }
+  function clearCanvas(canvas) {
+    if (!canvas.width || !canvas.height) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  function downloadCanvas(canvas, filename) {
+    canvas.toBlob(function (blob) {
+      if (!blob) return;
+      const a = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    }, 'image/png');
+  }
+  function showView(name) {
+    state.view = name;
+    els.landingView.classList.toggle('hidden', name !== 'landing');
+    els.createView.classList.toggle('hidden', name !== 'create');
+    els.extractView.classList.toggle('hidden', name !== 'extract');
+    if (name !== 'create') {
+      clearTimeout(state.createTimer);
+      state.createGenSeq++;
+    }
+    if (name !== 'extract') {
+      clearTimeout(state.extractTimer);
+      state.extractSeq++;
+    }
+  }
+
+  // ---------- create flow ----------
+  function loadImageFile(file, onLoad) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      onLoad(img);
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      onLoad(null);
+    };
+    img.src = url;
+  }
+
+  function updateCoverUI() {
+    const has = !!state.coverImg;
+    els.createView.classList.toggle('has-cover', has);
+    els.clearCoverBtn.hidden = !has;
+    els.coverBtn.textContent = has ? '更换外衣' : '上传外衣';
+    if (has) {
+      const iw = state.coverImg.naturalWidth || state.coverImg.width;
+      const ih = state.coverImg.naturalHeight || state.coverImg.height;
+      els.coverInfo.textContent = '外衣：' + state.coverName + ' · ' + iw + '×' + ih + '（自动适配宽高比与容量）';
+      els.styleLabel.textContent = '使用外衣图时风格不生效（移除外衣后可切换风格）';
+    } else {
+      els.coverInfo.textContent = '不上传则使用程序生成的抽象画';
+      els.styleLabel.textContent = '抽象画风格';
+    }
+  }
+
+  function prepareCover(plan, img) {
+    const c = document.createElement('canvas');
+    c.width = plan.width;
+    c.height = plan.height;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, plan.width, plan.height);
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    if (plan.fit === 'crop') {
+      const scale = Math.max(plan.width / iw, plan.height / ih);
+      const sw = plan.width / scale;
+      const sh = plan.height / scale;
+      const sx = (iw - sw) / 2;
+      const sy = (ih - sh) / 2;
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, plan.width, plan.height);
+    } else {
+      ctx.drawImage(img, 0, 0, plan.width, plan.height);
+    }
+    return ctx.getImageData(0, 0, plan.width, plan.height);
+  }
+
+  function setCreateSource(img, metaText) {
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    const scale = Math.min(1, MAX_SRC_SIDE / Math.max(iw, ih));
+    const sw = Math.max(1, Math.round(iw * scale));
+    const sh = Math.max(1, Math.round(ih * scale));
+    const off = document.createElement('canvas');
+    off.width = sw; off.height = sh;
+    const ctx = off.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, sw, sh);
+    ctx.drawImage(img, 0, 0, sw, sh);
+    state.createSrc = ctx.getImageData(0, 0, sw, sh);
+    state.createSeed = randomSeed();
+    state.art = null;
+    imageDataToCanvas(els.srcCanvas, state.createSrc);
+    els.srcMeta.textContent = metaText + (scale < 1 ? ' · 缩放至 ' + sw + '×' + sh : '');
+    els.artMeta.textContent = '生成中…';
+    els.saveArtBtn.disabled = true;
+    generateArtwork();
+  }
+
+  function loadDemoCreate() {
+    const img = new Image();
+    img.onload = function () {
+      setCreateSource(img, '示例图 · ' + img.naturalWidth + ' × ' + img.naturalHeight);
+    };
+    img.onerror = function () {
+      setStatus(els.createStatus, '示例图加载失败', 'err');
+    };
+    img.src = window.DOG_DATA_URL;
+  }
+
+  async function generateArtwork() {
+    if (!state.createSrc) return;
+    clearTimeout(state.createTimer);
+    const seq = ++state.createGenSeq;
+    const key = els.createKey.value.trim();
+    const style = state.style;
+    els.saveArtBtn.disabled = true;
+    setStatus(els.createStatus, key ? '加密生成中…' : '生成中…', 'busy');
+    try {
+      const t0 = performance.now();
+      let coverData = null;
+      let plan = null;
+      let prepared = null;
+      if (state.coverImg) {
+        prepared = await ReversibleImage.preparePayload(state.createSrc, { key: key });
+        const cw = state.coverImg.naturalWidth || state.coverImg.width;
+        const ch = state.coverImg.naturalHeight || state.coverImg.height;
+        plan = ReversibleImage.planTransform(state.createSrc.width, state.createSrc.height, {
+          key: key,
+          payloadBytes: prepared.payloadBytes,
+          coverWidth: cw,
+          coverHeight: ch
+        });
+        coverData = prepareCover(plan, state.coverImg);
+      }
+      const res = await ReversibleImage.transform(state.createSrc, {
+        style: style,
+        seed: state.createSeed,
+        key: key,
+        cover: coverData,
+        prepared: prepared
+      });
+      if (seq !== state.createGenSeq) return;
+      const rec = await ReversibleImage.inverse(res.imageData, { key: key });
+      if (seq !== state.createGenSeq) return;
+      let diff = 0;
+      const a = state.createSrc.data, b = rec.imageData.data;
+      for (let i = 0; i < state.createSrc.width * state.createSrc.height; i++) {
+        const j = i * 4;
+        if (a[j] !== b[j] || a[j + 1] !== b[j + 1] || a[j + 2] !== b[j + 2]) diff++;
+      }
+      if (diff !== 0) throw new Error('可逆自检失败（差异 ' + diff + ' 像素）');
+      state.art = res;
+      imageDataToCanvas(els.artCanvas, res.imageData);
+      const m = res.meta;
+      if (m.cover) {
+        const fitText = plan && plan.fit === 'crop' ? '裁切适配' : '等比适配';
+        els.artMeta.textContent = m.outWidth + '×' + m.outHeight + ' · 外衣' + fitText + (m.encrypted ? ' · 已加密' : '');
+      } else {
+        els.artMeta.textContent = m.outWidth + '×' + m.outHeight + ' · ' + m.styleName + ' · ' + m.paletteName + (m.encrypted ? ' · 已加密' : '');
+      }
+      els.saveArtBtn.disabled = false;
+      const ms = performance.now() - t0;
+      const msTxt = ms < 10 ? ms.toFixed(1) + ' ms' : Math.round(ms) + ' ms';
+      setStatus(els.createStatus, (m.encrypted ? '已加密生成' : '已生成') + (m.cover ? '（外衣）' : '') + ' · 可逆校验通过 · ' + msTxt, 'ok');
+    } catch (err) {
+      if (seq !== state.createGenSeq) return;
+      state.art = null;
+      els.artMeta.textContent = '—';
+      els.saveArtBtn.disabled = true;
+      setStatus(els.createStatus, '生成失败：' + (err && err.message ? err.message : err), 'err');
+    }
+  }
+
+  els.srcInput.addEventListener('change', function (e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    loadImageFile(file, function (img) {
+      if (!img) {
+        setStatus(els.createStatus, '图片读取失败', 'err');
+        return;
+      }
+      setCreateSource(img, file.name + ' · ' + (img.naturalWidth || img.width) + ' × ' + (img.naturalHeight || img.height));
+    });
+  });
+
+  els.styleSeg.addEventListener('click', function (e) {
+    const btn = e.target.closest('button[data-style]');
+    if (!btn) return;
+    state.style = btn.dataset.style;
+    Array.prototype.forEach.call(els.styleSeg.querySelectorAll('button'), function (b) {
+      b.classList.toggle('active', b === btn);
+    });
+    if (state.createSrc) generateArtwork();
+  });
+
+  els.createKey.addEventListener('input', function () {
+    if (!state.createSrc) return;
+    clearTimeout(state.createTimer);
+    state.createGenSeq++;
+    els.saveArtBtn.disabled = true;
+    setStatus(els.createStatus, '密钥已更改，生成中…', 'busy');
+    state.createTimer = setTimeout(generateArtwork, 350);
+  });
+
+  els.saveArtBtn.addEventListener('click', function () {
+    if (!state.art) return;
+    const m = state.art.meta;
+    const tag = m.cover ? 'cover' : state.style;
+    downloadCanvas(
+      els.artCanvas,
+      'abstract_' + tag + '_' + (m.encrypted ? 'enc' : 'plain') + '_' + m.outWidth + 'x' + m.outHeight + '.png'
+    );
+  });
+
+  els.reselectCreate.addEventListener('click', function () {
+    els.srcInput.value = '';
+    els.srcInput.click();
+  });
+
+  els.coverBtn.addEventListener('click', function () {
+    els.coverInput.value = '';
+    els.coverInput.click();
+  });
+  els.coverInput.addEventListener('change', function (e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    loadImageFile(file, function (img) {
+      if (!img) {
+        setStatus(els.createStatus, '外衣图片读取失败', 'err');
+        return;
+      }
+      state.coverImg = img;
+      state.coverName = file.name;
+      updateCoverUI();
+      if (state.createSrc) generateArtwork();
+    });
+  });
+  els.clearCoverBtn.addEventListener('click', function () {
+    state.coverImg = null;
+    state.coverName = '';
+    updateCoverUI();
+    if (state.createSrc) generateArtwork();
+  });
+
+  // ---------- extract flow ----------
+  function loadExtractData(imageData, metaText) {
+    state.extractData = imageData;
+    state.extractInfo = null;
+    state.out = null;
+    imageDataToCanvas(els.artInCanvas, imageData);
+    els.artInMeta.textContent = metaText;
+    els.outMeta.textContent = '—';
+    els.outCanvas.width = 0;
+    els.outCanvas.height = 0;
+    els.extractKey.value = '';
+    els.saveOutBtn.disabled = true;
+    els.extractBtn.disabled = true;
+    const info = ReversibleImage.inspect(imageData);
+    if (!info.valid) {
+      setStatus(els.extractStatus, info.error || '不是有效的可逆抽象画', 'err');
+      return;
+    }
+    state.extractInfo = info;
+    els.extractBtn.disabled = false;
+    if (info.encrypted) {
+      setStatus(els.extractStatus, '该画作已加密，请输入解密密钥', 'err');
+      return;
+    }
+    runExtract();
+  }
+
+  async function runExtract() {
+    if (!state.extractData) return;
+    clearTimeout(state.extractTimer);
+    const seq = ++state.extractSeq;
+    const key = els.extractKey.value.trim();
+    if (state.extractInfo && state.extractInfo.encrypted && !key) {
+      els.saveOutBtn.disabled = true;
+      setStatus(els.extractStatus, '该画作已加密，请输入解密密钥', 'err');
+      return;
+    }
+    els.saveOutBtn.disabled = true;
+    setStatus(els.extractStatus, key ? '解密提取中…' : '提取中…', 'busy');
+    try {
+      const t0 = performance.now();
+      const res = await ReversibleImage.inverse(state.extractData, { key: key });
+      if (seq !== state.extractSeq) return;
+      state.out = res;
+      imageDataToCanvas(els.outCanvas, res.imageData);
+      els.outMeta.textContent = res.width + '×' + res.height + (res.encrypted ? ' · 已解密' : '');
+      els.saveOutBtn.disabled = false;
+      const ms = performance.now() - t0;
+      const msTxt = ms < 10 ? ms.toFixed(1) + ' ms' : Math.round(ms) + ' ms';
+      setStatus(els.extractStatus, (res.encrypted ? '解密成功' : '提取成功') + ' · 逐像素无损 · ' + msTxt, 'ok');
+    } catch (err) {
+      if (seq !== state.extractSeq) return;
+      state.out = null;
+      els.outMeta.textContent = '—';
+      els.outCanvas.width = 0;
+      els.outCanvas.height = 0;
+      els.saveOutBtn.disabled = true;
+      setStatus(els.extractStatus, err && err.message ? err.message : '提取失败', 'err');
+    }
+  }
+
+  els.artInput.addEventListener('change', function (e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    loadImageFile(file, function (img) {
+      if (!img) {
+        setStatus(els.extractStatus, '文件读取失败', 'err');
+        return;
+      }
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth || img.width;
+      c.height = img.naturalHeight || img.height;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, c.width, c.height);
+      loadExtractData(data, file.name + ' · ' + c.width + ' × ' + c.height);
+    });
+  });
+
+  els.extractKey.addEventListener('input', function () {
+    if (!state.extractData) return;
+    clearTimeout(state.extractTimer);
+    state.extractSeq++;
+    els.saveOutBtn.disabled = true;
+    const key = els.extractKey.value.trim();
+    if (state.extractInfo && state.extractInfo.encrypted && !key) {
+      setStatus(els.extractStatus, '该画作已加密，请输入解密密钥', 'err');
+      return;
+    }
+    setStatus(els.extractStatus, key ? '解密提取中…' : '提取中…', 'busy');
+    state.extractTimer = setTimeout(runExtract, 300);
+  });
+
+  els.extractBtn.addEventListener('click', function () {
+    runExtract();
+  });
+
+  els.saveOutBtn.addEventListener('click', function () {
+    if (!state.out) return;
+    downloadCanvas(els.outCanvas, 'restored_' + state.out.width + 'x' + state.out.height + '.png');
+  });
+
+  els.reselectExtract.addEventListener('click', function () {
+    els.artInput.value = '';
+    els.artInput.click();
+  });
+
+  // ---------- landing / navigation ----------
+  els.chooseCreate.addEventListener('click', function () {
+    showView('create');
+    els.srcInput.value = '';
+    els.srcInput.click();
+  });
+  els.chooseExtract.addEventListener('click', function () {
+    showView('extract');
+    els.artInput.value = '';
+    els.artInput.click();
+  });
+  els.backCreate.addEventListener('click', function () { showView('landing'); });
+  els.backExtract.addEventListener('click', function () { showView('landing'); });
+
+  // optional demo hooks for automated visual testing: ?demo=create or ?demo=extract (not shown in UI)
+  (async function init() {
+    showView('landing');
+    try {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get('demo') === 'create') {
+        showView('create');
+        if (q.get('style')) {
+          const st = q.get('style');
+          if (ReversibleImage.styles.some(function (s) { return s.key === st; })) {
+            state.style = st;
+            Array.prototype.forEach.call(els.styleSeg.querySelectorAll('button'), function (b) {
+              b.classList.toggle('active', b.dataset.style === st);
+            });
+          }
+        }
+        if (q.get('key')) els.createKey.value = q.get('key');
+        if (q.get('cover') === '1') {
+          const c = document.createElement('canvas');
+          c.width = 800;
+          c.height = 500;
+          const cx = c.getContext('2d');
+          const g = cx.createLinearGradient(0, 0, 800, 500);
+          g.addColorStop(0, '#f7c948');
+          g.addColorStop(0.5, '#ef5b5b');
+          g.addColorStop(1, '#3ab0a2');
+          cx.fillStyle = g;
+          cx.fillRect(0, 0, 800, 500);
+          cx.fillStyle = 'rgba(255,255,255,0.75)';
+          cx.beginPath();
+          cx.arc(600, 140, 90, 0, Math.PI * 2);
+          cx.fill();
+          cx.fillStyle = 'rgba(20,20,30,0.75)';
+          cx.fillRect(60, 300, 280, 120);
+          state.coverImg = c;
+          state.coverName = '示例外衣 800x500';
+          updateCoverUI();
+        }
+        loadDemoCreate();
+      } else if (q.get('demo') === 'extract') {
+        showView('extract');
+        const key = q.get('key') || '';
+        const img = new Image();
+        img.onload = async function () {
+          try {
+            const c = document.createElement('canvas');
+            c.width = img.naturalWidth || img.width;
+            c.height = img.naturalHeight || img.height;
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0);
+            const srcData = ctx.getImageData(0, 0, c.width, c.height);
+            const art = await ReversibleImage.transform(srcData, { style: 'bauhaus', seed: 'demo', key: key });
+            loadExtractData(art.imageData, '示例抽象画 · ' + art.imageData.width + '×' + art.imageData.height);
+            if (key) {
+              els.extractKey.value = key;
+              runExtract();
+            }
+          } catch (e) {
+            setStatus(els.extractStatus, '演示生成失败：' + (e && e.message ? e.message : e), 'err');
+          }
+        };
+        img.src = window.DOG_DATA_URL;
+      }
+    } catch (e) { /* ignore */ }
+  })();
+})();
