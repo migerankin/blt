@@ -491,7 +491,7 @@
     }
     els.saveOutBtn.disabled = true;
     setLoading(els.outWrap, true);
-    setStatus(els.extractStatus, key ? '解密提取中…' : '提取中…', 'busy');
+    setStatus(els.extractStatus, key ? '解密还原中…' : '还原中…', 'busy');
     try {
       const t0 = performance.now();
       const res = await ReversibleImage.inverse(state.extractData, { key: key });
@@ -503,7 +503,7 @@
       setCanvasSizeText(els.outCanvas, els.outMeta, function () { return seq === state.extractSeq; });
       const ms = performance.now() - t0;
       const msTxt = ms < 10 ? ms.toFixed(1) + ' ms' : Math.round(ms) + ' ms';
-      setStatus(els.extractStatus, (res.encrypted ? '解密成功' : '提取成功'), 'ok');
+      setStatus(els.extractStatus, (res.encrypted ? '解密成功' : '还原成功'), 'ok');
     } catch (err) {
       if (seq !== state.extractSeq) return;
       state.out = null;
@@ -512,7 +512,7 @@
       els.outCanvas.height = 0;
       els.saveOutBtn.disabled = true;
       setLoading(els.outWrap, false);
-      setStatus(els.extractStatus, err && err.message ? err.message : '提取失败', 'err');
+      setStatus(els.extractStatus, err && err.message ? err.message : '还原失败', 'err');
     }
   }
 
@@ -548,7 +548,7 @@
       return;
     }
     setLoading(els.outWrap, true);
-    setStatus(els.extractStatus, key ? '解密提取中…' : '提取中…', 'busy');
+    setStatus(els.extractStatus, key ? '解密还原中…' : '还原中…', 'busy');
     state.extractTimer = setTimeout(runExtract, 300);
   });
 

@@ -1205,7 +1205,7 @@
         body[perm[pairJ]] = val;
         pairJ++;
       }
-      if (pairJ !== P) throw new Error('画作尺寸不足以提取完整数据');
+      if (pairJ !== P) throw new Error('画作尺寸不足以还原完整数据');
       let payload;
       if (header.encrypted) {
         const passphrase = typeof opts.key === 'string' ? opts.key : '';
